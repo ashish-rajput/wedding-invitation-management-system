@@ -17,7 +17,7 @@ export default function App() {
   const [invitation, setInvitation] = useState(initialInvitation);
   const [activePage, setActivePage] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
-  const selectedTemplate = templateRegistry.palace;
+  const selectedTemplate = templateRegistry[invitation.templateId] ?? templateRegistry.palace;
   const Template = selectedTemplate.component;
   const page = invitation.pages[activePage];
 
