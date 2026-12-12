@@ -1,1 +1,10 @@
-{}
+{
+  "description": "Create and preview dynamic text changes in a polished UI with animation, making it easy to customize interface designs before integrating them into a web app.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
