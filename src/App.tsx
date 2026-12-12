@@ -1,83 +1,61 @@
-import { useState } from "react";
-import invitationArtwork from "./assets/wedding-invitation-background.png";
+import { useEffect, useState } from "react";
+import { initialInvitation } from "./data/invitation";
+import { templateRegistry } from "./templates/registry";
+import type { InvitationPage } from "./templates/types";
 
-type Invitation = {
-  prelude: string;
-  occasion: string;
-  familyLine: string;
-  couple: string;
-  date: string;
-  time: string;
-  venue: string;
-  address: string;
+const fieldLabels: Record<keyof Omit<InvitationPage, "id" | "label">, string> = {
+  kicker: "Small heading",
+  title: "Main heading",
+  subtitle: "Subtitle",
+  script: "Feature text",
+  primary: "Primary detail",
+  secondary: "Secondary detail",
+  footer: "Footer detail",
 };
-
-const initialInvitation: Invitation = {
-  prelude: "Cordially Invite You To The",
-  occasion: "Wedding Ceremony",
-  familyLine: "Of Their Beloved Son & Daughter",
-  couple: "Ananya & Rishabh",
-  date: "Saturday, 22 November 2025",
-  time: "11:00 AM Onwards",
-  venue: "The Leela Palace Grand Ballroom",
-  address: "Civil Lines, Prayagraj · Uttar Pradesh 211001",
-};
-
-const fieldLabels: Record<keyof Invitation, string> = {
-  prelude: "Invitation line",
-  occasion: "Occasion",
-  familyLine: "Family line",
-  couple: "Couple names",
-  date: "Date",
-  time: "Time",
-  venue: "Venue",
-  address: "Address",
-};
-
-function InvitationCard({ invitation }: { invitation: Invitation }) {
-  return (
-    <article className="invitation-card" aria-label={`Wedding invitation for ${invitation.couple}`}>
-      <img
-        className="invitation-artwork"
-        src={invitationArtwork}
-        alt=""
-        aria-hidden="true"
-      />
-      <div className="warmth" aria-hidden="true" />
-      <div className="invitation-copy">
-        <p className="prelude reveal reveal-1">{invitation.prelude}</p>
-        <h1 className="occasion reveal reveal-2">{invitation.occasion}</h1>
-        <p className="family-line reveal reveal-3">{invitation.familyLine}</p>
-        <p className="couple reveal reveal-4">{invitation.couple}</p>
-        <div className="ornament reveal reveal-5" aria-hidden="true">
-          <span />
-          <b>◆</b>
-          <span />
-        </div>
-        <p className="date reveal reveal-5">{invitation.date}</p>
-        <p className="time reveal reveal-6">{invitation.time}</p>
-        <p className="venue reveal reveal-7">{invitation.venue}</p>
-        <p className="address reveal reveal-8">{invitation.address}</p>
-      </div>
-    </article>
-  );
-}
 
 export default function App() {
   const [invitation, setInvitation] = useState(initialInvitation);
+  const [activePage, setActivePage] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
+  const selectedTemplate = templateRegistry.palace;
+  const Template = selectedTemplate.component;
+  const page = invitation.pages[activePage];
 
-  const updateField = (field: keyof Invitation, value: string) => {
-    setInvitation((current) => ({ ...current, [field]: value }));
+  const goToPage = (index: number) => {
+    const lastIndex = invitation.pages.length - 1;
+    setActivePage(Math.min(Math.max(index, 0), lastIndex));
   };
+
+  const updateField = (
+    field: keyof Omit<InvitationPage, "id" | "label">,
+    value: string,
+  ) => {
+    setInvitation((current) => ({
+      ...current,
+      pages: current.pages.map((item, index) =>
+        index === activePage ? { ...item, [field]: value } : item,
+      ),
+    }));
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === "ArrowLeft") goToPage(activePage - 1);
+      if (event.key === "ArrowRight") goToPage(activePage + 1);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activePage, invitation.pages.length]);
 
   return (
     <main className="page-shell">
       <section className="workspace">
         <header className="page-header">
           <div>
-            <p className="eyebrow">Wedding invitation</p>
-            <h2>Your celebration, beautifully framed.</h2>
+            <p className="eyebrow">{selectedTemplate.name} collection</p>
+            <h2>{invitation.title}</h2>
           </div>
           <button
             className="edit-button"
@@ -91,23 +69,80 @@ export default function App() {
 
         <div className={`layout ${isEditing ? "is-editing" : ""}`}>
           <div className="card-stage">
-            <InvitationCard invitation={invitation} />
+            <Template key={page.id} page={page} />
+
+            <nav className="page-navigation" aria-label="Invitation pages">
+              <button
+                className="arrow-button"
+                type="button"
+                aria-label="Previous page"
+                disabled={activePage === 0}
+                onClick={() => goToPage(activePage - 1)}
+              >
+                ‹
+              </button>
+
+              <div className="page-dots">
+                {invitation.pages.map((item, index) => (
+                  <button
+                    key={item.id}
+                    className={index === activePage ? "page-dot is-active" : "page-dot"}
+                    type="button"
+                    aria-label={`Open ${item.label} page`}
+                    aria-current={index === activePage ? "page" : undefined}
+                    onClick={() => goToPage(index)}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <button
+                className="arrow-button"
+                type="button"
+                aria-label="Next page"
+                disabled={activePage === invitation.pages.length - 1}
+                onClick={() => goToPage(activePage + 1)}
+              >
+                ›
+              </button>
+            </nav>
+            <p className="page-count">
+              {String(activePage + 1).padStart(2, "0")} /{" "}
+              {String(invitation.pages.length).padStart(2, "0")}
+            </p>
           </div>
 
           <aside className="editor" aria-hidden={!isEditing}>
             <div className="editor-heading">
               <p className="eyebrow">Live editor</p>
-              <h3>Invitation details</h3>
-              <p>Every change appears instantly on the card.</p>
+              <h3>Invitation pages</h3>
+              <p>Select a page, then update its content.</p>
+            </div>
+
+            <div className="editor-tabs" role="tablist" aria-label="Choose page to edit">
+              {invitation.pages.map((item, index) => (
+                <button
+                  key={item.id}
+                  className={index === activePage ? "editor-tab is-active" : "editor-tab"}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === activePage}
+                  tabIndex={isEditing ? 0 : -1}
+                  onClick={() => goToPage(index)}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
 
             <div className="fields">
-              {(Object.keys(fieldLabels) as Array<keyof Invitation>).map((field) => (
-                <label key={field}>
+              {(Object.keys(fieldLabels) as Array<keyof typeof fieldLabels>).map((field) => (
+                <label key={`${page.id}-${field}`}>
                   <span>{fieldLabels[field]}</span>
                   <input
                     type="text"
-                    value={invitation[field]}
+                    value={page[field]}
                     onChange={(event) => updateField(field, event.target.value)}
                     tabIndex={isEditing ? 0 : -1}
                   />
@@ -119,9 +154,12 @@ export default function App() {
               className="reset-button"
               type="button"
               tabIndex={isEditing ? 0 : -1}
-              onClick={() => setInvitation(initialInvitation)}
+              onClick={() => {
+                setInvitation(initialInvitation);
+                setActivePage(0);
+              }}
             >
-              Reset to sample
+              Reset all pages
             </button>
           </aside>
         </div>

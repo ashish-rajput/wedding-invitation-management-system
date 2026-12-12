@@ -1,0 +1,53 @@
+import type { Invitation } from "../templates/types";
+
+export const initialInvitation: Invitation = {
+  id: "ananya-rishabh",
+  title: "Ananya & Rishabh",
+  templateId: "palace",
+  pages: [
+    {
+      id: "welcome",
+      label: "Welcome",
+      kicker: "Together with their families",
+      title: "A Celebration of Love",
+      subtitle: "Cordially invite you to celebrate the wedding of",
+      script: "Ananya & Rishabh",
+      primary: "Two hearts · One beautiful beginning",
+      secondary: "November 2025",
+      footer: "We cannot wait to celebrate with you",
+    },
+    {
+      id: "ceremony",
+      label: "Ceremony",
+      kicker: "The Wedding Ceremony",
+      title: "Saturday, 22 November 2025",
+      subtitle: "As we begin our forever",
+      script: "Ananya & Rishabh",
+      primary: "11:00 AM Onwards",
+      secondary: "The Leela Palace Grand Ballroom",
+      footer: "Traditional attire · Lunch to follow",
+    },
+    {
+      id: "venue",
+      label: "Venue",
+      kicker: "Join us at",
+      title: "The Leela Palace",
+      subtitle: "Grand Ballroom",
+      script: "Prayagraj",
+      primary: "Civil Lines, Prayagraj",
+      secondary: "Uttar Pradesh 211001",
+      footer: "Valet parking available at the main entrance",
+    },
+    {
+      id: "rsvp",
+      label: "RSVP",
+      kicker: "Kindly respond by",
+      title: "01 November 2025",
+      subtitle: "Your presence would make our day complete",
+      script: "With love",
+      primary: "The Sharma & Mehta Families",
+      secondary: "+91 98765 43210",
+      footer: "We look forward to celebrating together",
+    },
+  ],
+};
