@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { initialInvitation } from "../data/invitation";
+import { templateRegistry } from "../templates/registry";
+import type { InvitationPage } from "../templates/types";
+
+const fieldLabels: Record<keyof Omit<InvitationPage, "id" | "label">, string> = {
+  kicker: "Small heading",
+  title: "Main heading",
+  subtitle: "Subtitle",
+  script: "Feature text",
+  primary: "Primary detail",
+  secondary: "Secondary detail",
+  footer: "Footer detail",
+};
+
+export default function InvitationStudio({ onBack }: { onBack: () => void }) {
+  const [invitation, setInvitation] = useState(initialInvitation);
+  const [activePage, setActivePage] = useState(0);
+  const [isEditing, setIsEditing] = useState(false);
+  const selectedTemplate = templateRegistry[invitation.templateId] ?? templateRegistry.palace;
+  const Template = selectedTemplate.component;
+  const page = invitation.pages[activePage];
+
+  const goToPage = (index: number) => {
+    const lastIndex = invitation.pages.length - 1;
+    setActivePage(Math.min(Math.max(index, 0), lastIndex));
+  };
+
+  const updateField = (
+    field: keyof Omit<InvitationPage, "id" | "label">,
+    value: string,
+  ) => {
+    setInvitation((current) => ({
+      ...current,
+      pages: current.pages.map((item, index) =>
+        index === activePage ? { ...item, [field]: value } : item,
+      ),
+    }));
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === "ArrowLeft") goToPage(activePage - 1);
+      if (event.key === "ArrowRight") goToPage(activePage + 1);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activePage, invitation.pages.length]);
+
+  return (
+    <main className="page-shell">
+      <section className="workspace">
+        <div className="studio-topbar">
+          <button className="back-button" type="button" onClick={onBack}>
+            <span aria-hidden="true">←</span> Back to templates
+          </button>
+          <p>Invitation Studio</p>
+        </div>
+
+        <header className="page-header">
+          <div>
+            <p className="eyebrow">{selectedTemplate.name} collection</p>
+            <h2>{invitation.title}</h2>
+          </div>
+          <button
+            className="edit-button"
+            type="button"
+            aria-expanded={isEditing}
+            onClick={() => setIsEditing((open) => !open)}
+          >
+            {isEditing ? "Close editor" : "Edit invitation"}
+          </button>
+        </header>
+
+        <div className={`layout ${isEditing ? "is-editing" : ""}`}>
+          <div className="card-stage">
+            <Template key={page.id} page={page} />
+
+            <nav className="page-navigation" aria-label="Invitation pages">
+              <button
+                className="arrow-button"
+                type="button"
+                aria-label="Previous page"
+                disabled={activePage === 0}
+                onClick={() => goToPage(activePage - 1)}
+              >
+                ‹
+              </button>
+
+              <div className="page-dots">
+                {invitation.pages.map((item, index) => (
+                  <button
+                    key={item.id}
+                    className={index === activePage ? "page-dot is-active" : "page-dot"}
+                    type="button"
+                    aria-label={`Open ${item.label} page`}
+                    aria-current={index === activePage ? "page" : undefined}
+                    onClick={() => goToPage(index)}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <button
+                className="arrow-button"
+                type="button"
+                aria-label="Next page"
+                disabled={activePage === invitation.pages.length - 1}
+                onClick={() => goToPage(activePage + 1)}
+              >
+                ›
+              </button>
+            </nav>
+            <p className="page-count">
+              {String(activePage + 1).padStart(2, "0")} /{" "}
+              {String(invitation.pages.length).padStart(2, "0")}
+            </p>
+          </div>
+
+          <aside className="editor" aria-hidden={!isEditing}>
+            <div className="editor-heading">
+              <p className="eyebrow">Live editor</p>
+              <h3>Invitation pages</h3>
+              <p>Select a page, then update its content.</p>
+            </div>
+
+            <div className="editor-tabs" role="tablist" aria-label="Choose page to edit">
+              {invitation.pages.map((item, index) => (
+                <button
+                  key={item.id}
+                  className={index === activePage ? "editor-tab is-active" : "editor-tab"}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === activePage}
+                  tabIndex={isEditing ? 0 : -1}
+                  onClick={() => goToPage(index)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="fields">
+              {(Object.keys(fieldLabels) as Array<keyof typeof fieldLabels>).map((field) => (
+                <label key={`${page.id}-${field}`}>
+                  <span>{fieldLabels[field]}</span>
+                  <input
+                    type="text"
+                    value={page[field]}
+                    onChange={(event) => updateField(field, event.target.value)}
+                    tabIndex={isEditing ? 0 : -1}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <button
+              className="reset-button"
+              type="button"
+              tabIndex={isEditing ? 0 : -1}
+              onClick={() => {
+                setInvitation(initialInvitation);
+                setActivePage(0);
+              }}
+            >
+              Reset all pages
+            </button>
+          </aside>
+        </div>
+      </section>
+    </main>
+  );
+}
