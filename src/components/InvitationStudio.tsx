@@ -13,8 +13,17 @@ const fieldLabels: Record<keyof Omit<InvitationPage, "id" | "label">, string> = 
   footer: "Footer detail",
 };
 
-export default function InvitationStudio({ onBack }: { onBack: () => void }) {
-  const [invitation, setInvitation] = useState(initialInvitation);
+export default function InvitationStudio({
+  onBack,
+  templateId,
+}: {
+  onBack: () => void;
+  templateId: string;
+}) {
+  const [invitation, setInvitation] = useState({
+    ...initialInvitation,
+    templateId,
+  });
   const [activePage, setActivePage] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const selectedTemplate = templateRegistry[invitation.templateId] ?? templateRegistry.palace;
@@ -162,7 +171,7 @@ export default function InvitationStudio({ onBack }: { onBack: () => void }) {
               type="button"
               tabIndex={isEditing ? 0 : -1}
               onClick={() => {
-                setInvitation(initialInvitation);
+                setInvitation({ ...initialInvitation, templateId });
                 setActivePage(0);
               }}
             >

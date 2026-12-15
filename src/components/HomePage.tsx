@@ -1,4 +1,6 @@
 import invitationArtwork from "../assets/wedding-invitation-background.png";
+import ivoryGardenArtwork from "../assets/ivory-garden-background.png";
+import modernVowsArtwork from "../assets/modern-vows-background.png";
 
 const features = [
   {
@@ -24,7 +26,11 @@ const steps = [
   ["Celebrate", "Share your invitation with the people you love."],
 ];
 
-export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void }) {
+export default function HomePage({
+  onOpenStudio,
+}: {
+  onOpenStudio: (templateId?: string) => void;
+}) {
   return (
     <main className="home">
       <nav className="home-nav" aria-label="Main navigation">
@@ -37,7 +43,7 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void })
           <a href="#how-it-works">How it works</a>
           <a href="#features">Features</a>
         </div>
-        <button className="nav-cta" type="button" onClick={onOpenStudio}>
+        <button className="nav-cta" type="button" onClick={() => onOpenStudio("palace")}>
           Start creating
         </button>
       </nav>
@@ -54,7 +60,7 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void })
             looks extraordinary and is ready to share in minutes.
           </p>
           <div className="hero-actions">
-            <button className="primary-cta" type="button" onClick={onOpenStudio}>
+            <button className="primary-cta" type="button" onClick={() => onOpenStudio("palace")}>
               Create your invitation <span aria-hidden="true">→</span>
             </button>
             <a className="text-link" href="#templates">
@@ -109,7 +115,11 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void })
 
         <div className="template-grid">
           <article className="template-card available">
-            <button type="button" onClick={onOpenStudio} aria-label="Open Royal Palace template">
+            <button
+              type="button"
+              onClick={() => onOpenStudio("palace")}
+              aria-label="Open Royal Palace template"
+            >
               <div className="template-image">
                 <img src={invitationArtwork} alt="Ornate Royal Palace wedding invitation" />
                 <span className="template-badge">Available now</span>
@@ -125,38 +135,46 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void })
             </button>
           </article>
 
-          <article className="template-card coming-soon">
-            <div className="abstract-template floral-template">
-              <div className="abstract-frame">
-                <small>SAVE THE DATE</small>
-                <strong>Ivory<br />Garden</strong>
-                <span>Coming soon</span>
+          <article className="template-card available">
+            <button
+              type="button"
+              onClick={() => onOpenStudio("ivory-garden")}
+              aria-label="Open Ivory Garden template"
+            >
+              <div className="template-image">
+                <img src={ivoryGardenArtwork} alt="Botanical Ivory Garden wedding invitation" />
+                <span className="template-badge">Available now</span>
+                <span className="template-action">Customize this design →</span>
               </div>
-            </div>
-            <div className="template-meta">
-              <div>
-                <h3>Ivory Garden</h3>
-                <p>Botanical · Soft · Romantic</p>
+              <div className="template-meta">
+                <div>
+                  <h3>Ivory Garden</h3>
+                  <p>Botanical · Soft · Romantic</p>
+                </div>
+                <span>02</span>
               </div>
-              <span>02</span>
-            </div>
+            </button>
           </article>
 
-          <article className="template-card coming-soon">
-            <div className="abstract-template minimal-template">
-              <div className="abstract-frame">
-                <small>THE WEDDING OF</small>
-                <strong>Mira<br /><i>&</i> Karan</strong>
-                <span>Coming soon</span>
+          <article className="template-card available">
+            <button
+              type="button"
+              onClick={() => onOpenStudio("modern-vows")}
+              aria-label="Open Modern Vows template"
+            >
+              <div className="template-image">
+                <img src={modernVowsArtwork} alt="Minimal burgundy Modern Vows wedding invitation" />
+                <span className="template-badge dark-badge">Available now</span>
+                <span className="template-action">Customize this design →</span>
               </div>
-            </div>
-            <div className="template-meta">
-              <div>
-                <h3>Modern Vows</h3>
-                <p>Editorial · Minimal · Refined</p>
+              <div className="template-meta">
+                <div>
+                  <h3>Modern Vows</h3>
+                  <p>Editorial · Minimal · Refined</p>
+                </div>
+                <span>03</span>
               </div>
-              <span>03</span>
-            </div>
+            </button>
           </article>
         </div>
       </section>
@@ -165,7 +183,11 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void })
         <div className="features-intro">
           <p className="home-kicker">More than an invitation</p>
           <h2>One beautiful place for every meaningful detail.</h2>
-          <button className="secondary-cta" type="button" onClick={onOpenStudio}>
+          <button
+            className="secondary-cta"
+            type="button"
+            onClick={() => onOpenStudio("palace")}
+          >
             Experience the studio
           </button>
         </div>
@@ -202,7 +224,7 @@ export default function HomePage({ onOpenStudio }: { onOpenStudio: () => void })
         <div>
           <p className="home-kicker">Your story begins here</p>
           <h2>Make an invitation worth remembering.</h2>
-          <button className="light-cta" type="button" onClick={onOpenStudio}>
+          <button className="light-cta" type="button" onClick={() => onOpenStudio("palace")}>
             Start with Royal Palace <span aria-hidden="true">→</span>
           </button>
         </div>

@@ -2,30 +2,47 @@ import { useEffect, useState } from "react";
 import HomePage from "./components/HomePage";
 import InvitationStudio from "./components/InvitationStudio";
 
-type View = "home" | "studio";
+type Route = {
+  view: "home" | "studio";
+  templateId: string;
+};
 
-function getView(): View {
-  return window.location.hash === "#studio" ? "studio" : "home";
+function getRoute(): Route {
+  const match = window.location.hash.match(/^#studio\/([a-z-]+)$/);
+  return {
+    view: window.location.hash.startsWith("#studio") ? "studio" : "home",
+    templateId: match?.[1] ?? "palace",
+  };
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(getView);
+  const [route, setRoute] = useState<Route>(getRoute);
 
   useEffect(() => {
-    const handleHashChange = () => setView(getView());
+    const handleHashChange = () => setRoute(getRoute());
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
-  const navigate = (nextView: View) => {
-    window.location.hash = nextView === "studio" ? "studio" : "";
-    setView(nextView);
+  const openStudio = (templateId = "palace") => {
+    window.location.hash = `studio/${templateId}`;
+    setRoute({ view: "studio", templateId });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  return view === "studio" ? (
-    <InvitationStudio onBack={() => navigate("home")} />
+  const openHome = () => {
+    window.location.hash = "";
+    setRoute({ view: "home", templateId: "palace" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return route.view === "studio" ? (
+    <InvitationStudio
+      key={route.templateId}
+      templateId={route.templateId}
+      onBack={openHome}
+    />
   ) : (
-    <HomePage onOpenStudio={() => navigate("studio")} />
+    <HomePage onOpenStudio={openStudio} />
   );
 }
