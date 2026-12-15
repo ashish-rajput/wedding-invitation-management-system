@@ -136,6 +136,21 @@ export default function InvitationStudio({
               <p>Select a page, then update its content.</p>
             </div>
 
+            <label className="invitation-name-field">
+              <span>Invitation name</span>
+              <input
+                type="text"
+                value={invitation.title}
+                onChange={(event) =>
+                  setInvitation((current) => ({
+                    ...current,
+                    title: event.target.value,
+                  }))
+                }
+                tabIndex={isEditing ? 0 : -1}
+              />
+            </label>
+
             <div className="editor-tabs" role="tablist" aria-label="Choose page to edit">
               {invitation.pages.map((item, index) => (
                 <button
