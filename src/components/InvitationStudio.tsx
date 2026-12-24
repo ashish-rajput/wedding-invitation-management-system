@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { initialInvitation } from "../data/invitation";
+import { downloadPageImage, downloadPdf } from "../lib/downloadInvitation";
 import { templateRegistry } from "../templates/registry";
 import type { InvitationPage } from "../templates/types";
+import InteractiveCard from "./InteractiveCard";
+import TemplatePrice from "./TemplatePrice";
 
 const fieldLabels: Record<keyof Omit<InvitationPage, "id" | "label">, string> = {
   kicker: "Small heading",
@@ -26,13 +29,27 @@ export default function InvitationStudio({
   });
   const [activePage, setActivePage] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
+  const [direction, setDirection] = useState<"next" | "previous">("next");
+  const [downloadState, setDownloadState] = useState<"idle" | "pdf" | "image" | "error">("idle");
+  const isDownloading = downloadState === "pdf" || downloadState === "image";
   const selectedTemplate = templateRegistry[invitation.templateId] ?? templateRegistry.palace;
   const Template = selectedTemplate.component;
   const page = invitation.pages[activePage];
 
   const goToPage = (index: number) => {
     const lastIndex = invitation.pages.length - 1;
+    if (index !== activePage) setDirection(index > activePage ? "next" : "previous");
     setActivePage(Math.min(Math.max(index, 0), lastIndex));
+  };
+
+  const editField = (field: string) => {
+    setIsEditing(true);
+    // The editor cannot take focus until its opening transition has begun.
+    setTimeout(() => {
+      const input = document.getElementById(`field-${field}`) as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    }, 200);
   };
 
   const updateField = (
@@ -45,6 +62,21 @@ export default function InvitationStudio({
         index === activePage ? { ...item, [field]: value } : item,
       ),
     }));
+  };
+
+  const download = async (kind: "pdf" | "image") => {
+    setDownloadState(kind);
+    try {
+      if (kind === "pdf") {
+        await downloadPdf(selectedTemplate, invitation.title, invitation.pages);
+      } else {
+        await downloadPageImage(selectedTemplate, invitation.title, page);
+      }
+      setDownloadState("idle");
+    } catch (error) {
+      console.error(error);
+      setDownloadState("error");
+    }
   };
 
   useEffect(() => {
@@ -72,20 +104,44 @@ export default function InvitationStudio({
           <div>
             <p className="eyebrow">{selectedTemplate.name} collection</p>
             <h2>{invitation.title}</h2>
+            <TemplatePrice templateId={selectedTemplate.id} />
           </div>
-          <button
-            className="edit-button"
-            type="button"
-            aria-expanded={isEditing}
-            onClick={() => setIsEditing((open) => !open)}
-          >
-            {isEditing ? "Close editor" : "Edit invitation"}
-          </button>
+          <div className="header-actions">
+            <button
+              className="edit-button"
+              type="button"
+              aria-expanded={isEditing}
+              onClick={() => setIsEditing((open) => !open)}
+            >
+              {isEditing ? "Close editor" : "Edit invitation"}
+            </button>
+            <button
+              className="edit-button download-button"
+              type="button"
+              disabled={isDownloading}
+              onClick={() => download("pdf")}
+            >
+              {downloadState === "pdf" ? "Preparing…" : "Download PDF"}
+            </button>
+          </div>
         </header>
+        {downloadState === "error" && (
+          <p className="download-error" role="alert">
+            {"We couldn't prepare your download. Check your connection and try again."}
+          </p>
+        )}
 
         <div className={`layout ${isEditing ? "is-editing" : ""}`}>
           <div className="card-stage">
-            <Template key={page.id} page={page} />
+            <InteractiveCard
+              effect={selectedTemplate.effect}
+              direction={direction}
+              onSwipe={(side) => goToPage(activePage + (side === "next" ? 1 : -1))}
+              onEditField={editField}
+            >
+              <Template key={page.id} page={page} />
+            </InteractiveCard>
+            <p className="card-hint">Swipe to turn the page · Tap any text to edit it</p>
 
             <nav className="page-navigation" aria-label="Invitation pages">
               <button
@@ -127,6 +183,14 @@ export default function InvitationStudio({
               {String(activePage + 1).padStart(2, "0")} /{" "}
               {String(invitation.pages.length).padStart(2, "0")}
             </p>
+            <button
+              className="image-button"
+              type="button"
+              disabled={isDownloading}
+              onClick={() => download("image")}
+            >
+              {downloadState === "image" ? "Preparing…" : "Save this page as an image"}
+            </button>
           </div>
 
           <aside className="editor" aria-hidden={!isEditing}>
@@ -172,6 +236,7 @@ export default function InvitationStudio({
                 <label key={`${page.id}-${field}`}>
                   <span>{fieldLabels[field]}</span>
                   <input
+                    id={`field-${field}`}
                     type="text"
                     value={page[field]}
                     onChange={(event) => updateField(field, event.target.value)}

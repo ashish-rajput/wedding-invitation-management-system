@@ -23,8 +23,16 @@ export type InvitationTemplateProps = {
   page: InvitationPage;
 };
 
+/** Ambient animation shown over the card in the studio. */
+export type TemplateEffect = "sparks" | "petals" | "glitter";
+
 export type TemplateDefinition = {
   id: string;
   name: string;
+  /** Regular price in rupees. */
+  price: number;
+  /** What customers pay now, in rupees. */
+  salePrice: number;
+  effect: TemplateEffect;
   component: ComponentType<InvitationTemplateProps>;
 };

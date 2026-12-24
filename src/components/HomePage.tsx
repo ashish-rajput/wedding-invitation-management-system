@@ -1,5 +1,6 @@
 import invitationArtwork from "../assets/wedding-invitation-background.png";
 import ivoryGardenArtwork from "../assets/ivory-garden-background.png";
+import TemplatePrice from "./TemplatePrice";
 import modernVowsArtwork from "../assets/modern-vows-background.png";
 
 const features = [
@@ -23,7 +24,7 @@ const features = [
 const steps = [
   ["Choose", "Begin with a design that feels like you."],
   ["Personalize", "Make every page distinctly yours."],
-  ["Celebrate", "Share your invitation with the people you love."],
+  ["Celebrate", "Download your invitation and share it with the people you love."],
 ];
 
 export default function HomePage({
@@ -129,6 +130,7 @@ export default function HomePage({
                 <div>
                   <h3>Royal Palace</h3>
                   <p>Regal · Traditional · Warm</p>
+                  <TemplatePrice templateId="palace" />
                 </div>
                 <span>01</span>
               </div>
@@ -150,6 +152,7 @@ export default function HomePage({
                 <div>
                   <h3>Ivory Garden</h3>
                   <p>Botanical · Soft · Romantic</p>
+                  <TemplatePrice templateId="ivory-garden" />
                 </div>
                 <span>02</span>
               </div>
@@ -171,6 +174,7 @@ export default function HomePage({
                 <div>
                   <h3>Modern Vows</h3>
                   <p>Editorial · Minimal · Refined</p>
+                  <TemplatePrice templateId="modern-vows" />
                 </div>
                 <span>03</span>
               </div>
