@@ -29,9 +29,9 @@ export type TemplateEffect = "sparks" | "petals" | "glitter";
 export type TemplateDefinition = {
   id: string;
   name: string;
-  /** Regular price in rupees. */
+  /** Fallback only: the live prices come from the Supabase templates table. Rupees. */
   price: number;
-  /** What customers pay now, in rupees. */
+  /** Fallback sale price, in rupees. */
   salePrice: number;
   effect: TemplateEffect;
   component: ComponentType<InvitationTemplateProps>;

@@ -1,7 +1,27 @@
 import invitationArtwork from "../assets/wedding-invitation-background.png";
 import ivoryGardenArtwork from "../assets/ivory-garden-background.png";
+import { useTemplateCatalog } from "../lib/templateCatalog";
 import TemplatePrice from "./TemplatePrice";
 import modernVowsArtwork from "../assets/modern-vows-background.png";
+
+const cards: Record<string, { artwork: string; alt: string; style: string; isDark?: boolean }> = {
+  palace: {
+    artwork: invitationArtwork,
+    alt: "Ornate Royal Palace wedding invitation",
+    style: "Regal · Traditional · Warm",
+  },
+  "ivory-garden": {
+    artwork: ivoryGardenArtwork,
+    alt: "Botanical Ivory Garden wedding invitation",
+    style: "Botanical · Soft · Romantic",
+  },
+  "modern-vows": {
+    artwork: modernVowsArtwork,
+    alt: "Minimal burgundy Modern Vows wedding invitation",
+    style: "Editorial · Minimal · Refined",
+    isDark: true,
+  },
+};
 
 const features = [
   {
@@ -29,9 +49,14 @@ const steps = [
 
 export default function HomePage({
   onOpenStudio,
+  onOpenAccount,
 }: {
   onOpenStudio: (templateId?: string) => void;
+  /** Left out when accounts are not available. */
+  onOpenAccount?: () => void;
 }) {
+  const templates = useTemplateCatalog().filter(({ id, isAvailable }) => isAvailable && cards[id]);
+  const featured = templates[0];
   return (
     <main className="home">
       <nav className="home-nav" aria-label="Main navigation">
@@ -44,9 +69,16 @@ export default function HomePage({
           <a href="#how-it-works">How it works</a>
           <a href="#features">Features</a>
         </div>
-        <button className="nav-cta" type="button" onClick={() => onOpenStudio("palace")}>
-          Start creating
-        </button>
+        <div className="nav-actions">
+          {onOpenAccount && (
+            <button className="nav-cta" type="button" onClick={onOpenAccount}>
+              My invitations
+            </button>
+          )}
+          <button className="nav-cta" type="button" onClick={() => onOpenStudio(featured?.id)}>
+            Start creating
+          </button>
+        </div>
       </nav>
 
       <section className="home-hero">
@@ -61,7 +93,7 @@ export default function HomePage({
             looks extraordinary and is ready to share in minutes.
           </p>
           <div className="hero-actions">
-            <button className="primary-cta" type="button" onClick={() => onOpenStudio("palace")}>
+            <button className="primary-cta" type="button" onClick={() => onOpenStudio(featured?.id)}>
               Create your invitation <span aria-hidden="true">→</span>
             </button>
             <a className="text-link" href="#templates">
@@ -115,72 +147,36 @@ export default function HomePage({
         </div>
 
         <div className="template-grid">
-          <article className="template-card available">
-            <button
-              type="button"
-              onClick={() => onOpenStudio("palace")}
-              aria-label="Open Royal Palace template"
-            >
-              <div className="template-image">
-                <img src={invitationArtwork} alt="Ornate Royal Palace wedding invitation" />
-                <span className="template-badge">Available now</span>
-                <span className="template-action">Customize this design →</span>
-              </div>
-              <div className="template-meta">
-                <div>
-                  <h3>Royal Palace</h3>
-                  <p>Regal · Traditional · Warm</p>
-                  <TemplatePrice templateId="palace" />
-                </div>
-                <span>01</span>
-              </div>
-            </button>
-          </article>
-
-          <article className="template-card available">
-            <button
-              type="button"
-              onClick={() => onOpenStudio("ivory-garden")}
-              aria-label="Open Ivory Garden template"
-            >
-              <div className="template-image">
-                <img src={ivoryGardenArtwork} alt="Botanical Ivory Garden wedding invitation" />
-                <span className="template-badge">Available now</span>
-                <span className="template-action">Customize this design →</span>
-              </div>
-              <div className="template-meta">
-                <div>
-                  <h3>Ivory Garden</h3>
-                  <p>Botanical · Soft · Romantic</p>
-                  <TemplatePrice templateId="ivory-garden" />
-                </div>
-                <span>02</span>
-              </div>
-            </button>
-          </article>
-
-          <article className="template-card available">
-            <button
-              type="button"
-              onClick={() => onOpenStudio("modern-vows")}
-              aria-label="Open Modern Vows template"
-            >
-              <div className="template-image">
-                <img src={modernVowsArtwork} alt="Minimal burgundy Modern Vows wedding invitation" />
-                <span className="template-badge dark-badge">Available now</span>
-                <span className="template-action">Customize this design →</span>
-              </div>
-              <div className="template-meta">
-                <div>
-                  <h3>Modern Vows</h3>
-                  <p>Editorial · Minimal · Refined</p>
-                  <TemplatePrice templateId="modern-vows" />
-                </div>
-                <span>03</span>
-              </div>
-            </button>
-          </article>
+          {templates.map(({ id, name }, index) => {
+            const card = cards[id];
+            return (
+              <article className="template-card available" key={id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenStudio(id)}
+                  aria-label={`Open ${name} template`}
+                >
+                  <div className="template-image">
+                    <img src={card.artwork} alt={card.alt} />
+                    <span className={`template-badge ${card.isDark ? "dark-badge" : ""}`}>
+                      Available now
+                    </span>
+                    <span className="template-action">Customize this design →</span>
+                  </div>
+                  <div className="template-meta">
+                    <div>
+                      <h3>{name}</h3>
+                      <p>{card.style}</p>
+                      <TemplatePrice templateId={id} />
+                    </div>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                  </div>
+                </button>
+              </article>
+            );
+          })}
         </div>
+        {templates.length === 0 && <p>New designs are on their way. Please check back soon.</p>}
       </section>
 
       <section className="home-section features-section" id="features">
@@ -190,7 +186,7 @@ export default function HomePage({
           <button
             className="secondary-cta"
             type="button"
-            onClick={() => onOpenStudio("palace")}
+            onClick={() => onOpenStudio(featured?.id)}
           >
             Experience the studio
           </button>
@@ -228,8 +224,8 @@ export default function HomePage({
         <div>
           <p className="home-kicker">Your story begins here</p>
           <h2>Make an invitation worth remembering.</h2>
-          <button className="light-cta" type="button" onClick={() => onOpenStudio("palace")}>
-            Start with Royal Palace <span aria-hidden="true">→</span>
+          <button className="light-cta" type="button" onClick={() => onOpenStudio(featured?.id)}>
+            {featured ? `Start with ${featured.name}` : "Start creating"} <span aria-hidden="true">→</span>
           </button>
         </div>
         <div className="closing-monogram" aria-hidden="true">A</div>

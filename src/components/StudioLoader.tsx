@@ -1,0 +1,98 @@
+import { useEffect, useState } from "react";
+import { initialInvitation } from "../data/invitation";
+import { readDraft } from "../lib/drafts";
+import { getInvitation } from "../lib/invitations";
+import type { Invitation } from "../templates/types";
+import InvitationStudio from "./InvitationStudio";
+
+type StudioLoaderProps = {
+  templateId: string;
+  invitationId: string | null;
+  isSignedIn: boolean;
+  onSignIn: () => void;
+  onBack: () => void;
+};
+
+type Loaded = { invitation: Invitation; hasUnsavedEdits: boolean };
+
+/** Finds what to open in the studio: a saved invitation, a local draft or a fresh design. */
+export default function StudioLoader({
+  templateId,
+  invitationId,
+  isSignedIn,
+  onSignIn,
+  onBack,
+}: StudioLoaderProps) {
+  const [loaded, setLoaded] = useState<Loaded | null>(() => {
+    if (invitationId) return null;
+    const draft = readDraft(templateId);
+    return {
+      invitation: {
+        ...initialInvitation,
+        templateId,
+        ...(draft && { title: draft.title, pages: draft.pages }),
+      },
+      hasUnsavedEdits: draft !== null,
+    };
+  });
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!invitationId || !isSignedIn) return;
+    let isCurrent = true;
+    getInvitation(invitationId).then(
+      (saved) => {
+        if (!isCurrent) return;
+        if (!saved) {
+          setError("This invitation was deleted or belongs to another account.");
+          return;
+        }
+        const draft = readDraft(invitationId);
+        const useDraft = draft !== null && draft.editedAt > Date.parse(saved.updated_at);
+        const source = useDraft ? draft : saved;
+        setLoaded({
+          invitation: {
+            id: saved.id,
+            templateId: saved.template_id,
+            title: source.title,
+            pages: source.pages,
+          },
+          hasUnsavedEdits: useDraft,
+        });
+      },
+      () => isCurrent && setError("We couldn't open this invitation. Refresh to try again."),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [invitationId, isSignedIn]);
+
+  if (loaded) {
+    return (
+      <InvitationStudio
+        initial={loaded.invitation}
+        savedId={invitationId}
+        hasUnsavedEdits={loaded.hasUnsavedEdits}
+        isSignedIn={isSignedIn}
+        onSignIn={onSignIn}
+        onBack={onBack}
+      />
+    );
+  }
+
+  return (
+    <main className="page-shell studio-message">
+      <p role={error ? "alert" : "status"}>
+        {error || (isSignedIn ? "Opening your invitation…" : "Sign in to open this invitation.")}
+      </p>
+      {!isSignedIn && (
+        <button className="edit-button download-button" type="button" onClick={onSignIn}>
+          Sign in
+        </button>
+      )}
+      <button className="back-button" type="button" onClick={onBack}>
+        <span aria-hidden="true">←</span> Back to templates
+      </button>
+    </main>
+  );
+}

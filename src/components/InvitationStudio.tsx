@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { initialInvitation } from "../data/invitation";
 import { downloadPageImage, downloadPdf } from "../lib/downloadInvitation";
+import { clearDraft, writeDraft } from "../lib/drafts";
+import { saveInvitation } from "../lib/invitations";
+import { supabase } from "../lib/supabase";
+import { useTemplate } from "../lib/templateCatalog";
 import { templateRegistry } from "../templates/registry";
-import type { InvitationPage } from "../templates/types";
+import type { Invitation, InvitationPage } from "../templates/types";
 import InteractiveCard from "./InteractiveCard";
 import TemplatePrice from "./TemplatePrice";
 
@@ -17,22 +21,34 @@ const fieldLabels: Record<keyof Omit<InvitationPage, "id" | "label">, string> = 
 };
 
 export default function InvitationStudio({
+  initial,
+  savedId: initialSavedId,
+  hasUnsavedEdits,
+  isSignedIn,
+  onSignIn,
   onBack,
-  templateId,
 }: {
+  initial: Invitation;
+  /** The database id, or null for a design that has not been saved yet. */
+  savedId: string | null;
+  hasUnsavedEdits: boolean;
+  isSignedIn: boolean;
+  onSignIn: () => void;
   onBack: () => void;
-  templateId: string;
 }) {
-  const [invitation, setInvitation] = useState({
-    ...initialInvitation,
-    templateId,
-  });
+  const [invitation, setInvitation] = useState(initial);
+  const [savedId, setSavedId] = useState(initialSavedId);
+  const [isDirty, setIsDirty] = useState(hasUnsavedEdits);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle");
+  const latestInvitation = useRef(invitation);
+  latestInvitation.current = invitation;
   const [activePage, setActivePage] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [direction, setDirection] = useState<"next" | "previous">("next");
   const [downloadState, setDownloadState] = useState<"idle" | "pdf" | "image" | "error">("idle");
   const isDownloading = downloadState === "pdf" || downloadState === "image";
   const selectedTemplate = templateRegistry[invitation.templateId] ?? templateRegistry.palace;
+  const templateName = useTemplate(selectedTemplate.id)?.name ?? selectedTemplate.name;
   const Template = selectedTemplate.component;
   const page = invitation.pages[activePage];
 
@@ -52,11 +68,49 @@ export default function InvitationStudio({
     }, 200);
   };
 
+  const editInvitation = (update: (current: Invitation) => Invitation) => {
+    setInvitation(update);
+    setIsDirty(true);
+  };
+
+  useEffect(() => {
+    if (!isDirty) return;
+    writeDraft(savedId ?? invitation.templateId, {
+      title: invitation.title,
+      pages: invitation.pages,
+      editedAt: Date.now(),
+    });
+  }, [invitation, isDirty, savedId]);
+
+  const save = async () => {
+    if (!isSignedIn) {
+      onSignIn();
+      return;
+    }
+    const snapshot = invitation;
+    setSaveState("saving");
+    try {
+      const id = await saveInvitation(savedId, { ...snapshot, templateId: selectedTemplate.id });
+      clearDraft(savedId ?? snapshot.templateId);
+      if (!savedId) {
+        setSavedId(id);
+        // Point the address at the saved copy without reloading the studio.
+        window.history.replaceState(null, "", `#studio/${selectedTemplate.id}/${id}`);
+      }
+      // Anything typed while saving is still unsaved.
+      if (latestInvitation.current === snapshot) setIsDirty(false);
+      setSaveState("idle");
+    } catch (error) {
+      console.error(error);
+      setSaveState("error");
+    }
+  };
+
   const updateField = (
     field: keyof Omit<InvitationPage, "id" | "label">,
     value: string,
   ) => {
-    setInvitation((current) => ({
+    editInvitation((current) => ({
       ...current,
       pages: current.pages.map((item, index) =>
         index === activePage ? { ...item, [field]: value } : item,
@@ -102,9 +156,14 @@ export default function InvitationStudio({
 
         <header className="page-header">
           <div>
-            <p className="eyebrow">{selectedTemplate.name} collection</p>
+            <p className="eyebrow">{templateName} collection</p>
             <h2>{invitation.title}</h2>
             <TemplatePrice templateId={selectedTemplate.id} />
+            {supabase && (isDirty || savedId) && (
+              <p className="save-status" role="status">
+                {isDirty ? "Changes not saved to your account yet" : "All changes saved"}
+              </p>
+            )}
           </div>
           <div className="header-actions">
             <button
@@ -115,6 +174,16 @@ export default function InvitationStudio({
             >
               {isEditing ? "Close editor" : "Edit invitation"}
             </button>
+            {supabase && (
+              <button
+                className="edit-button"
+                type="button"
+                disabled={saveState === "saving" || (savedId !== null && !isDirty)}
+                onClick={save}
+              >
+                {saveState === "saving" ? "Saving…" : savedId && !isDirty ? "Saved" : "Save"}
+              </button>
+            )}
             <button
               className="edit-button download-button"
               type="button"
@@ -125,6 +194,11 @@ export default function InvitationStudio({
             </button>
           </div>
         </header>
+        {saveState === "error" && (
+          <p className="download-error" role="alert">
+            {"We couldn't save your invitation. Your edits are still on this device, so please try again."}
+          </p>
+        )}
         {downloadState === "error" && (
           <p className="download-error" role="alert">
             {"We couldn't prepare your download. Check your connection and try again."}
@@ -204,9 +278,10 @@ export default function InvitationStudio({
               <span>Invitation name</span>
               <input
                 type="text"
+                maxLength={200}
                 value={invitation.title}
                 onChange={(event) =>
-                  setInvitation((current) => ({
+                  editInvitation((current) => ({
                     ...current,
                     title: event.target.value,
                   }))
@@ -251,7 +326,10 @@ export default function InvitationStudio({
               type="button"
               tabIndex={isEditing ? 0 : -1}
               onClick={() => {
-                setInvitation({ ...initialInvitation, templateId });
+                editInvitation((current) => ({
+                  ...initialInvitation,
+                  templateId: current.templateId,
+                }));
                 setActivePage(0);
               }}
             >
