@@ -1,0 +1,329 @@
+/* Sizes use container units, so the editor preview matches a real phone. */
+.pw {
+  --screen: var(--site-screen, 100svh);
+  position: relative;
+  overflow: hidden;
+  height: var(--screen);
+  color: #5e211e;
+  background: #fbf3e6;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.15rem;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: break-word;
+  container-type: inline-size;
+}
+
+.pw.is-open {
+  height: auto;
+  min-height: var(--screen);
+}
+
+/* Opening doors */
+.pw-doors {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: var(--screen);
+  overflow: hidden;
+  perspective: 1400px;
+  transition: visibility 0s linear 1.7s;
+}
+
+.pw-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  border: 1px solid #c99046;
+  background:
+    radial-gradient(circle, rgba(226, 178, 101, 0.5) 1.5px, transparent 2.5px) 0 0 / 26px 26px,
+    radial-gradient(circle, rgba(226, 178, 101, 0.28) 1px, transparent 2px) 13px 13px / 26px 26px,
+    linear-gradient(150deg, #7a1d2b, #4b0f1b 70%);
+  box-shadow: inset 0 0 0 10px #5d1522, inset 0 0 0 11px rgba(226, 178, 101, 0.65);
+  transition: transform 1.6s cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+.pw-door-left {
+  left: 0;
+  transform-origin: left;
+}
+
+.pw-door-right {
+  right: 0;
+  transform-origin: right;
+}
+
+.pw-seal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  transform: translate(-50%, -50%);
+  transition: opacity 300ms ease;
+}
+
+.pw-seal-mark {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border: 1px solid #f6dca6;
+  border-radius: 50%;
+  color: #5d1522;
+  background: radial-gradient(circle at 35% 28%, #fbe7b8, #d9a552 62%, #b27a2e);
+  box-shadow: 0 0 0 7px rgba(93, 21, 34, 0.9), 0 0 0 8px #d9a552, 0 14px 34px rgba(0, 0, 0, 0.45);
+  font-family: "Great Vibes", cursive;
+  font-size: 2.5rem;
+  white-space: nowrap;
+}
+
+.pw-seal-label {
+  border-radius: 999px;
+  padding: 7px 18px;
+  color: #fbe7b8;
+  background: rgba(60, 11, 20, 0.88);
+  font-family: "Manrope", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.is-open .pw-doors {
+  visibility: hidden;
+}
+
+.is-open .pw-door-left {
+  transform: rotateY(-105deg);
+}
+
+.is-open .pw-door-right {
+  transform: rotateY(105deg);
+}
+
+.is-open .pw-seal {
+  opacity: 0;
+}
+
+/* Welcome */
+.pw-hero {
+  position: relative;
+  height: var(--screen);
+  min-height: max(540px, 165cqi); /* keeps the text clear of the couple on wide screens */
+  overflow: hidden;
+}
+
+.pw-hero > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.pw-hero-copy {
+  position: absolute;
+  top: 17%;
+  left: 23%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 54%;
+  height: 39%;
+  font-size: clamp(0.95rem, 4.3cqi, 1.3rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.pw-hero h1 {
+  margin: 0.2em -4% 0.1em;
+  color: #8a5416;
+  font-family: "Great Vibes", cursive;
+  font-size: clamp(1.7rem, 9cqi, 3.1rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.pw-hero h1.is-long {
+  font-size: clamp(1.5rem, 7.6cqi, 2.6rem);
+}
+
+.pw-date {
+  margin-bottom: 0.3em;
+  font-size: 1.12em;
+  font-weight: 700;
+}
+
+.pw-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0;
+  color: #b17a38;
+  font-size: 0.55rem;
+}
+
+.pw-ornament span {
+  width: 64px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* Countdown */
+.pw-countdown {
+  padding: 44px 20px;
+  color: #fbe7b8;
+  background: linear-gradient(150deg, #7a1d2b, #4b0f1b);
+}
+
+.pw h2 {
+  font-size: clamp(1.9rem, 8.4cqi, 2.6rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.pw-countdown dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 400px;
+  margin: 22px auto 0;
+}
+
+.pw-countdown dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.pw-countdown dl > div + div {
+  border-left: 1px solid rgba(226, 178, 101, 0.4);
+}
+
+.pw-countdown dd {
+  font-size: 2.3rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.1;
+}
+
+.pw-countdown dt {
+  color: #ecd0a0;
+  font-family: "Manrope", sans-serif;
+  font-size: 0.74rem;
+}
+
+/* Celebrations and venue */
+.pw-section {
+  padding: 68px 24px;
+}
+
+.pw-events {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.pw-events li {
+  border: 1px solid rgba(177, 122, 56, 0.5);
+  border-radius: 120px 120px 14px 14px;
+  padding: 50px 26px 30px;
+  background: #fffaf1;
+  box-shadow: inset 0 0 0 6px #fffaf1, inset 0 0 0 7px rgba(177, 122, 56, 0.25);
+}
+
+.pw h3 {
+  color: #8a5416;
+  font-family: "Great Vibes", cursive;
+  font-size: 2.3rem;
+  line-height: 1.15;
+}
+
+.pw-event-time,
+.pw-hall {
+  margin-top: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pw-note {
+  margin-top: 10px;
+  color: #7d4d3f;
+  font-style: italic;
+}
+
+.pw-venue {
+  background: #f2d3c4;
+}
+
+.pw-venue address {
+  display: grid;
+  font-style: normal;
+}
+
+.pw-button {
+  display: inline-block;
+  margin-top: 22px;
+  border-radius: 999px;
+  padding: 13px 28px;
+  color: #fff3dc;
+  background: #6d1926;
+  font-family: "Manrope", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pw-button:hover {
+  background: #852334;
+}
+
+/* Closing */
+.pw-closing {
+  padding: 76px 28px 84px;
+  color: #fbe7b8;
+  background: linear-gradient(150deg, #7a1d2b, #4b0f1b);
+}
+
+.pw-closing h2 + p {
+  margin-top: 14px;
+}
+
+.pw-sign-off {
+  margin-top: 26px;
+  font-family: "Great Vibes", cursive;
+  font-size: 2.2rem;
+}
+
+.pw-families {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pw-closing a {
+  display: inline-block;
+  padding: 8px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Sections rise into view while scrolling, where the browser supports it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pw-countdown > *,
+    .pw-events li,
+    .pw-section > h2,
+    .pw-venue > *,
+    .pw-closing > * {
+      animation: pw-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+@keyframes pw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}

@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { templateRegistry } from "../templates/registry";
+import { templateRegistry, websiteRegistry } from "../templates/registry";
+import type { TemplateCategory } from "../templates/types";
 import { supabase } from "./supabase";
 
 export type CatalogEntry = {
   id: string;
   name: string;
+  category: TemplateCategory;
   /** Null while prices load, or when the template is not on sale. */
   price: { regularPaise: number; salePaise: number } | null;
   isAvailable: boolean;
@@ -12,30 +14,36 @@ export type CatalogEntry = {
 
 type TemplateRow = { id: string; name: string; price_paise: number; sale_price_paise: number };
 
-const designs = Object.values(templateRegistry);
+const designs = [
+  ...Object.values(templateRegistry).map((design) => ({ ...design, category: "pdf" as const })),
+  ...Object.values(websiteRegistry).map((design) => ({ ...design, category: "website" as const })),
+];
 
-const loadingCatalog: CatalogEntry[] = designs.map(({ id, name }) => ({
+const loadingCatalog: CatalogEntry[] = designs.map(({ id, name, category }) => ({
   id,
   name,
+  category,
   price: null,
   isAvailable: true,
 }));
 
 /** Used when Supabase is not configured or cannot be reached. */
-const builtInCatalog: CatalogEntry[] = designs.map(({ id, name, price, salePrice }) => ({
+const builtInCatalog: CatalogEntry[] = designs.map(({ id, name, category, price, salePrice }) => ({
   id,
   name,
+  category,
   price: { regularPaise: price * 100, salePaise: salePrice * 100 },
   isAvailable: true,
 }));
 
 /** The database decides name, price and availability; the code supplies the design. */
 function fromRows(rows: TemplateRow[]): CatalogEntry[] {
-  return designs.map(({ id, name }) => {
+  return designs.map(({ id, name, category }) => {
     const row = rows.find((item) => item.id === id);
     return {
       id,
       name: row?.name ?? name,
+      category,
       price: row ? { regularPaise: row.price_paise, salePaise: row.sale_price_paise } : null,
       isAvailable: row !== undefined,
     };

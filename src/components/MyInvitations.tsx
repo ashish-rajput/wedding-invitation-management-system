@@ -18,6 +18,12 @@ export default function MyInvitations({
   const [invitations, setInvitations] = useState<InvitationSummary[] | null>(null);
   const [error, setError] = useState("");
   const catalog = useTemplateCatalog();
+  const describe = (templateId: string) => {
+    const template = catalog.find(({ id }) => id === templateId);
+    return template
+      ? `${template.name} ${template.category === "website" ? "website" : "PDF"}`
+      : "Invitation";
+  };
 
   useEffect(() => {
     let isCurrent = true;
@@ -75,7 +81,7 @@ export default function MyInvitations({
             <div>
               <h2>{item.title || "Untitled invitation"}</h2>
               <p>
-                {catalog.find(({ id }) => id === item.template_id)?.name ?? "Invitation"} · Saved{" "}
+                {describe(item.template_id)} · Saved{" "}
                 {dateFormat.format(new Date(item.updated_at))}
               </p>
             </div>

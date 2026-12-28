@@ -1,8 +1,10 @@
 import IvoryGardenTemplate from "./ivory-garden/IvoryGardenTemplate";
 import ModernVowsTemplate from "./modern-vows/ModernVowsTemplate";
 import PalaceTemplate from "./palace/PalaceTemplate";
-import type { TemplateDefinition } from "./types";
+import PalaceWebsite from "./palace-website/PalaceWebsite";
+import type { TemplateDefinition, WebsiteTemplateDefinition } from "./types";
 
+/** Card designs, downloaded as a PDF or image. */
 export const templateRegistry: Record<string, TemplateDefinition> = {
   palace: {
     id: "palace",
@@ -27,5 +29,16 @@ export const templateRegistry: Record<string, TemplateDefinition> = {
     salePrice: 0,
     effect: "glitter",
     component: ModernVowsTemplate,
+  },
+};
+
+/** Website designs, published to a link. */
+export const websiteRegistry: Record<string, WebsiteTemplateDefinition> = {
+  "palace-website": {
+    id: "palace-website",
+    name: "Royal Palace",
+    price: 49,
+    salePrice: 0,
+    component: PalaceWebsite,
   },
 };

@@ -1,6 +1,8 @@
+import { useState } from "react";
 import invitationArtwork from "../assets/wedding-invitation-background.png";
 import ivoryGardenArtwork from "../assets/ivory-garden-background.png";
 import { useTemplateCatalog } from "../lib/templateCatalog";
+import type { TemplateCategory } from "../templates/types";
 import TemplatePrice from "./TemplatePrice";
 import modernVowsArtwork from "../assets/modern-vows-background.png";
 
@@ -21,7 +23,17 @@ const cards: Record<string, { artwork: string; alt: string; style: string; isDar
     style: "Editorial · Minimal · Refined",
     isDark: true,
   },
+  "palace-website": {
+    artwork: invitationArtwork,
+    alt: "Royal Palace wedding website",
+    style: "Opening doors · Countdown · Directions",
+  },
 };
+
+const categories: { id: TemplateCategory; label: string; text: string }[] = [
+  { id: "pdf", label: "PDF invitations", text: "Download a card and send it as a file." },
+  { id: "website", label: "Website invitations", text: "Publish a page and share it as a link." },
+];
 
 const features = [
   {
@@ -44,7 +56,7 @@ const features = [
 const steps = [
   ["Choose", "Begin with a design that feels like you."],
   ["Personalize", "Make every page distinctly yours."],
-  ["Celebrate", "Download your invitation and share it with the people you love."],
+  ["Celebrate", "Download it as a PDF or publish it as a website, then share it with the people you love."],
 ];
 
 export default function HomePage({
@@ -56,6 +68,8 @@ export default function HomePage({
   onOpenAccount?: () => void;
 }) {
   const templates = useTemplateCatalog().filter(({ id, isAvailable }) => isAvailable && cards[id]);
+  const [category, setCategory] = useState<TemplateCategory>("pdf");
+  const visibleTemplates = templates.filter((template) => template.category === category);
   const featured = templates[0];
   return (
     <main className="home">
@@ -146,8 +160,22 @@ export default function HomePage({
           </p>
         </div>
 
+        <div className="category-switch" role="group" aria-label="Type of invitation">
+          {categories.map(({ id, label, text }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={category === id}
+              onClick={() => setCategory(id)}
+            >
+              <strong>{label}</strong>
+              <span>{text}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="template-grid">
-          {templates.map(({ id, name }, index) => {
+          {visibleTemplates.map(({ id, name }, index) => {
             const card = cards[id];
             return (
               <article className="template-card available" key={id}>
@@ -176,7 +204,7 @@ export default function HomePage({
             );
           })}
         </div>
-        {templates.length === 0 && <p>New designs are on their way. Please check back soon.</p>}
+        {visibleTemplates.length === 0 && <p>New designs are on their way. Please check back soon.</p>}
       </section>
 
       <section className="home-section features-section" id="features">

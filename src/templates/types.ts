@@ -17,10 +17,27 @@ export type Invitation = {
   title: string;
   templateId: string;
   pages: InvitationPage[];
+  /** Website invitations only. */
+  details?: WebsiteDetails;
+};
+
+export type WebsiteDetails = {
+  /** Wedding date and time in India, as "YYYY-MM-DDTHH:mm". */
+  startsAt?: string;
+  /** Optional map link. Without one, the map button searches for the venue. */
+  mapUrl?: string;
 };
 
 export type InvitationTemplateProps = {
   page: InvitationPage;
+};
+
+export type WebsiteTemplateProps = {
+  pages: InvitationPage[];
+  details: WebsiteDetails;
+  /** False while the opening doors are still closed. */
+  isOpen: boolean;
+  onOpen: () => void;
 };
 
 /** Ambient animation shown over the card in the studio. */
@@ -36,3 +53,9 @@ export type TemplateDefinition = {
   effect: TemplateEffect;
   component: ComponentType<InvitationTemplateProps>;
 };
+
+export type WebsiteTemplateDefinition = Omit<TemplateDefinition, "effect" | "component"> & {
+  component: ComponentType<WebsiteTemplateProps>;
+};
+
+export type TemplateCategory = "pdf" | "website";

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import GuestInvitation from "./components/GuestInvitation";
 import HomePage from "./components/HomePage";
 import MyInvitations from "./components/MyInvitations";
 import SignInDialog from "./components/SignInDialog";
@@ -26,7 +27,13 @@ function getRoute(): Route {
   };
 }
 
+const guestSlug = window.location.pathname.match(/^\/i\/([a-z0-9-]+)\/?$/)?.[1];
+
 export default function App() {
+  return guestSlug ? <GuestInvitation slug={guestSlug} /> : <Site />;
+}
+
+function Site() {
   const [route, setRoute] = useState<Route>(getRoute);
   const [signInReturn, setSignInReturn] = useState<string | null>(loginError ? "" : null);
   const session = useSession();

@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { initialInvitation } from "../data/invitation";
 import { downloadPageImage, downloadPdf } from "../lib/downloadInvitation";
-import { clearDraft, writeDraft } from "../lib/drafts";
-import { saveInvitation } from "../lib/invitations";
 import { supabase } from "../lib/supabase";
 import { useTemplate } from "../lib/templateCatalog";
+import { useInvitationEditor } from "../lib/useInvitationEditor";
 import { templateRegistry } from "../templates/registry";
 import type { Invitation, InvitationPage } from "../templates/types";
 import InteractiveCard from "./InteractiveCard";
@@ -36,12 +35,11 @@ export default function InvitationStudio({
   onSignIn: () => void;
   onBack: () => void;
 }) {
-  const [invitation, setInvitation] = useState(initial);
-  const [savedId, setSavedId] = useState(initialSavedId);
-  const [isDirty, setIsDirty] = useState(hasUnsavedEdits);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle");
-  const latestInvitation = useRef(invitation);
-  latestInvitation.current = invitation;
+  const { invitation, editInvitation, savedId, isDirty, saveState, save } = useInvitationEditor({
+    initial,
+    savedId: initialSavedId,
+    hasUnsavedEdits,
+  });
   const [activePage, setActivePage] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [direction, setDirection] = useState<"next" | "previous">("next");
@@ -66,44 +64,6 @@ export default function InvitationStudio({
       input?.focus();
       input?.select();
     }, 200);
-  };
-
-  const editInvitation = (update: (current: Invitation) => Invitation) => {
-    setInvitation(update);
-    setIsDirty(true);
-  };
-
-  useEffect(() => {
-    if (!isDirty) return;
-    writeDraft(savedId ?? invitation.templateId, {
-      title: invitation.title,
-      pages: invitation.pages,
-      editedAt: Date.now(),
-    });
-  }, [invitation, isDirty, savedId]);
-
-  const save = async () => {
-    if (!isSignedIn) {
-      onSignIn();
-      return;
-    }
-    const snapshot = invitation;
-    setSaveState("saving");
-    try {
-      const id = await saveInvitation(savedId, { ...snapshot, templateId: selectedTemplate.id });
-      clearDraft(savedId ?? snapshot.templateId);
-      if (!savedId) {
-        setSavedId(id);
-        // Point the address at the saved copy without reloading the studio.
-        window.history.replaceState(null, "", `#studio/${selectedTemplate.id}/${id}`);
-      }
-      // Anything typed while saving is still unsaved.
-      if (latestInvitation.current === snapshot) setIsDirty(false);
-      setSaveState("idle");
-    } catch (error) {
-      console.error(error);
-      setSaveState("error");
-    }
   };
 
   const updateField = (
@@ -179,7 +139,7 @@ export default function InvitationStudio({
                 className="edit-button"
                 type="button"
                 disabled={saveState === "saving" || (savedId !== null && !isDirty)}
-                onClick={save}
+                onClick={() => (isSignedIn ? void save() : onSignIn())}
               >
                 {saveState === "saving" ? "Saving…" : savedId && !isDirty ? "Saved" : "Save"}
               </button>

@@ -1,7 +1,12 @@
-import type { InvitationPage } from "../templates/types";
+import type { InvitationPage, WebsiteDetails } from "../templates/types";
 
 /** Unsaved edits, kept in this browser so a refresh or login does not lose them. */
-export type Draft = { title: string; pages: InvitationPage[]; editedAt: number };
+export type Draft = {
+  title: string;
+  pages: InvitationPage[];
+  details?: WebsiteDetails;
+  editedAt: number;
+};
 
 const DRAFT_PREFIX = "aarambh:draft:";
 const RETURN_KEY = "aarambh:after-login";

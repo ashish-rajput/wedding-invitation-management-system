@@ -1,4 +1,4 @@
-import type { InvitationPage } from "../templates/types";
+import type { Invitation, InvitationPage, WebsiteDetails } from "../templates/types";
 import { supabase } from "./supabase";
 
 export type SavedInvitation = {
@@ -7,9 +7,15 @@ export type SavedInvitation = {
   title: string;
   pages: InvitationPage[];
   updated_at: string;
+  details?: WebsiteDetails;
+  slug?: string | null;
+  published_at?: string | null;
 };
 
-export type InvitationSummary = Omit<SavedInvitation, "pages">;
+/** What guests see at a published link. */
+export type PublishedInvitation = Omit<Invitation, "id">;
+
+export type InvitationSummary = Pick<SavedInvitation, "id" | "template_id" | "title" | "updated_at">;
 
 function client() {
   if (!supabase) throw new Error("Supabase is not configured");
@@ -29,7 +35,7 @@ export async function listInvitations(): Promise<InvitationSummary[]> {
 export async function getInvitation(id: string): Promise<SavedInvitation | null> {
   const { data, error } = await client()
     .from("invitations")
-    .select("id, template_id, title, pages, updated_at")
+    .select("*")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -39,12 +45,13 @@ export async function getInvitation(id: string): Promise<SavedInvitation | null>
 /** Creates the invitation when there is no id yet. Returns its id. */
 export async function saveInvitation(
   id: string | null,
-  invitation: { templateId: string; title: string; pages: InvitationPage[] },
+  invitation: Omit<Invitation, "id">,
 ): Promise<string> {
   const row = {
     template_id: invitation.templateId,
     title: invitation.title,
     pages: invitation.pages,
+    ...(invitation.details && { details: invitation.details }),
   };
   const table = client().from("invitations");
   const { data, error } = await (id ? table.update(row).eq("id", id) : table.insert(row))
@@ -58,3 +65,26 @@ export async function deleteInvitation(id: string) {
   const { error } = await client().from("invitations").delete().eq("id", id);
   if (error) throw error;
 }
+
+/** Puts the saved invitation online and returns the last part of its link. */
+export async function publishInvitation(id: string): Promise<string> {
+  const { data, error } = await client()
+    .rpc("publish_invitation", { invitation_id: id })
+    .single<{ slug: string }>();
+  if (error) throw error;
+  return data.slug;
+}
+
+export async function unpublishInvitation(id: string) {
+  const { error } = await client().rpc("unpublish_invitation", { invitation_id: id });
+  if (error) throw error;
+}
+
+/** Returns null when nothing is published at this link. */
+export async function getPublishedInvitation(slug: string): Promise<PublishedInvitation | null> {
+  const { data, error } = await client().rpc("get_published_invitation", { link_slug: slug });
+  if (error) throw error;
+  return data;
+}
+
+export const invitationLink = (slug: string) => new URL(`/i/${slug}`, window.location.origin).href;

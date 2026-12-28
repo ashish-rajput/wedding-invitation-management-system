@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { initialInvitation } from "../data/invitation";
+import { initialWebsiteInvitation } from "../data/websiteInvitation";
 import { readDraft } from "../lib/drafts";
 import { getInvitation } from "../lib/invitations";
+import { templateRegistry, websiteRegistry } from "../templates/registry";
 import type { Invitation } from "../templates/types";
 import InvitationStudio from "./InvitationStudio";
+import WebsiteStudio, { type Publication } from "./WebsiteStudio";
 
 type StudioLoaderProps = {
   templateId: string;
@@ -13,7 +16,12 @@ type StudioLoaderProps = {
   onBack: () => void;
 };
 
-type Loaded = { invitation: Invitation; hasUnsavedEdits: boolean };
+type Loaded = { invitation: Invitation; hasUnsavedEdits: boolean; publication: Publication };
+
+function newInvitation(templateId: string): Invitation {
+  if (websiteRegistry[templateId]) return { ...initialWebsiteInvitation, templateId };
+  return { ...initialInvitation, templateId: templateRegistry[templateId] ? templateId : "palace" };
+}
 
 /** Finds what to open in the studio: a saved invitation, a local draft or a fresh design. */
 export default function StudioLoader({
@@ -28,11 +36,11 @@ export default function StudioLoader({
     const draft = readDraft(templateId);
     return {
       invitation: {
-        ...initialInvitation,
-        templateId,
-        ...(draft && { title: draft.title, pages: draft.pages }),
+        ...newInvitation(templateId),
+        ...(draft && { title: draft.title, pages: draft.pages, details: draft.details }),
       },
       hasUnsavedEdits: draft !== null,
+      publication: { slug: null, isOutdated: false },
     };
   });
   const [error, setError] = useState("");
@@ -56,8 +64,13 @@ export default function StudioLoader({
             templateId: saved.template_id,
             title: source.title,
             pages: source.pages,
+            details: source.details,
           },
           hasUnsavedEdits: useDraft,
+          publication: {
+            slug: saved.published_at ? (saved.slug ?? null) : null,
+            isOutdated: Date.parse(saved.updated_at) > Date.parse(saved.published_at ?? ""),
+          },
         });
       },
       () => isCurrent && setError("We couldn't open this invitation. Refresh to try again."),
@@ -68,15 +81,18 @@ export default function StudioLoader({
   }, [invitationId, isSignedIn]);
 
   if (loaded) {
-    return (
-      <InvitationStudio
-        initial={loaded.invitation}
-        savedId={invitationId}
-        hasUnsavedEdits={loaded.hasUnsavedEdits}
-        isSignedIn={isSignedIn}
-        onSignIn={onSignIn}
-        onBack={onBack}
-      />
+    const studioProps = {
+      initial: loaded.invitation,
+      savedId: invitationId,
+      hasUnsavedEdits: loaded.hasUnsavedEdits,
+      isSignedIn,
+      onSignIn,
+      onBack,
+    };
+    return websiteRegistry[loaded.invitation.templateId] ? (
+      <WebsiteStudio {...studioProps} publication={loaded.publication} />
+    ) : (
+      <InvitationStudio {...studioProps} />
     );
   }
 
