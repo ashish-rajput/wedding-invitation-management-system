@@ -103,6 +103,17 @@ export default function SignInDialog({
           <button className="primary-cta" type="submit" disabled={status === "sending"}>
             {status === "sending" ? "Sending…" : "Email me a login link"}
           </button>
+          <p className="dialog-terms">
+            By continuing you agree to our{" "}
+            <a href="/terms" target="_blank">
+              terms
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" target="_blank">
+              privacy policy
+            </a>
+            .
+          </p>
         </form>
       )}
       <button className="dialog-close" type="button" onClick={onClose}>

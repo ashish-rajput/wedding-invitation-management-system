@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import GuestInvitation from "./components/GuestInvitation";
 import HomePage from "./components/HomePage";
 import MyInvitations from "./components/MyInvitations";
+import PolicyPage from "./components/PolicyPage";
 import SignInDialog from "./components/SignInDialog";
 import StudioLoader from "./components/StudioLoader";
+import { policyLinks } from "./data/policyLinks";
 import { takeReturn } from "./lib/drafts";
 import { isLoginReturn, loginError, supabase } from "./lib/supabase";
 import TemplateCatalogProvider from "./lib/templateCatalog";
@@ -29,8 +31,20 @@ function getRoute(): Route {
 
 const guestSlug = window.location.pathname.match(/^\/i\/([a-z0-9-]+)\/?$/)?.[1];
 
+const policy = policyLinks.find(
+  ({ slug }) => window.location.pathname.replace(/\/$/, "") === `/${slug}`,
+);
+
 export default function App() {
-  return guestSlug ? <GuestInvitation slug={guestSlug} /> : <Site />;
+  if (guestSlug) return <GuestInvitation slug={guestSlug} />;
+  if (policy) {
+    return (
+      <TemplateCatalogProvider>
+        <PolicyPage slug={policy.slug} />
+      </TemplateCatalogProvider>
+    );
+  }
+  return <Site />;
 }
 
 function Site() {

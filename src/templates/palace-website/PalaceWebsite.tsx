@@ -1,18 +1,10 @@
 import { useEffect, useState } from "react";
 import artwork from "../../assets/wedding-invitation-background.png";
-import { isEvent } from "../../data/websiteInvitation";
 import { particles } from "../../lib/particles";
-import { mapLink, weddingDate } from "../../lib/websiteDetails";
+import { isEvent } from "../../lib/websiteContent";
+import { formatIndia, indiaTime, mapLink } from "../../lib/websiteDetails";
 import type { WebsiteTemplateProps } from "../types";
 import "./palace-website.css";
-
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
 
 const initials = (names: string) =>
   names
@@ -67,7 +59,7 @@ export default function PalaceWebsite({ pages, details, isOpen, onOpen }: Websit
   const venue = find("venue");
   const closing = find("closing");
   const events = pages.filter(isEvent);
-  const date = weddingDate(details);
+  const date = indiaTime(details.startsAt);
   const map = mapLink(details, venue);
   const names = welcome?.script ?? "";
 
@@ -102,7 +94,12 @@ export default function PalaceWebsite({ pages, details, isOpen, onOpen }: Websit
               <Ornament />
               {date && (
                 <p className="pw-date" data-field="startsAt">
-                  {dateFormat.format(date)}
+                  {formatIndia(date, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
                 </p>
               )}
               <p data-field="primary">{welcome.primary}</p>

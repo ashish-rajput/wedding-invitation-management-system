@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { WebsiteContent } from "../lib/websiteContent";
 
 export type InvitationPage = {
   id: string;
@@ -26,6 +27,9 @@ export type WebsiteDetails = {
   startsAt?: string;
   /** Optional map link. Without one, the map button searches for the venue. */
   mapUrl?: string;
+  /** Paths of uploaded photos. Empty shows an initial instead. */
+  bridePhoto?: string;
+  groomPhoto?: string;
 };
 
 export type InvitationTemplateProps = {
@@ -38,6 +42,8 @@ export type WebsiteTemplateProps = {
   /** False while the opening doors are still closed. */
   isOpen: boolean;
   onOpen: () => void;
+  /** True inside the editor. */
+  isPreview?: boolean;
 };
 
 /** Ambient animation shown over the card in the studio. */
@@ -56,6 +62,7 @@ export type TemplateDefinition = {
 
 export type WebsiteTemplateDefinition = Omit<TemplateDefinition, "effect" | "component"> & {
   component: ComponentType<WebsiteTemplateProps>;
+  content: WebsiteContent;
 };
 
 export type TemplateCategory = "pdf" | "website";

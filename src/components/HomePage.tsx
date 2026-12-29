@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import invitationArtwork from "../assets/wedding-invitation-background.png";
 import ivoryGardenArtwork from "../assets/ivory-garden-background.png";
 import { useTemplateCatalog } from "../lib/templateCatalog";
 import type { TemplateCategory } from "../templates/types";
+import mandapArtwork from "../assets/rose-pavilion-background.webp";
+import rosePavilionArtwork from "../assets/rose-pavilion-gate.webp";
+import SiteFooter from "./SiteFooter";
 import TemplatePrice from "./TemplatePrice";
 import modernVowsArtwork from "../assets/modern-vows-background.png";
 
@@ -28,11 +31,26 @@ const cards: Record<string, { artwork: string; alt: string; style: string; isDar
     alt: "Royal Palace wedding website",
     style: "Opening doors · Countdown · Directions",
   },
+  "rose-pavilion": {
+    artwork: rosePavilionArtwork,
+    alt: "Rose Pavilion wedding website with a floral palace gate",
+    style: "Floral gate · Scratch card · Petals",
+  },
 };
 
-const categories: { id: TemplateCategory; label: string; text: string }[] = [
-  { id: "pdf", label: "PDF invitations", text: "Download a card and send it as a file." },
-  { id: "website", label: "Website invitations", text: "Publish a page and share it as a link." },
+const categories: { id: TemplateCategory; label: string; text: string; icon: ReactNode }[] = [
+  {
+    id: "pdf",
+    label: "PDF",
+    text: "A four-page card to download and send as a file on WhatsApp or email.",
+    icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M12 11.5v5.5m-2.5-2.5L12 17l2.5-2.5" />,
+  },
+  {
+    id: "website",
+    label: "Website",
+    text: "An animated page with a countdown and directions, shared as one link.",
+    icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3ZM3.3 9.5h17.4M3.3 14.5h17.4" />,
+  },
 ];
 
 const features = [
@@ -70,7 +88,20 @@ export default function HomePage({
   const templates = useTemplateCatalog().filter(({ id, isAvailable }) => isAvailable && cards[id]);
   const [category, setCategory] = useState<TemplateCategory>("pdf");
   const visibleTemplates = templates.filter((template) => template.category === category);
-  const featured = templates[0];
+  const [hasSwitched, setHasSwitched] = useState(false);
+  const categoryBarRef = useRef<HTMLDivElement>(null);
+
+  const showDesigns = () => {
+    const bar = categoryBarRef.current;
+    bar?.scrollIntoView({ behavior: "smooth", block: "start" });
+    bar?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+
+  const chooseCategory = (next: TemplateCategory) => {
+    if (next === category) return;
+    setCategory(next);
+    setHasSwitched(true);
+  };
   return (
     <main className="home">
       <nav className="home-nav" aria-label="Main navigation">
@@ -89,7 +120,7 @@ export default function HomePage({
               My invitations
             </button>
           )}
-          <button className="nav-cta" type="button" onClick={() => onOpenStudio(featured?.id)}>
+          <button className="nav-cta" type="button" onClick={showDesigns}>
             Start creating
           </button>
         </div>
@@ -107,12 +138,9 @@ export default function HomePage({
             looks extraordinary and is ready to share in minutes.
           </p>
           <div className="hero-actions">
-            <button className="primary-cta" type="button" onClick={() => onOpenStudio(featured?.id)}>
-              Create your invitation <span aria-hidden="true">→</span>
+            <button className="primary-cta" type="button" onClick={showDesigns}>
+              Explore designs <span aria-hidden="true">→</span>
             </button>
-            <a className="text-link" href="#templates">
-              Explore designs
-            </a>
           </div>
           <div className="hero-proof">
             <div className="proof-avatars" aria-hidden="true">
@@ -127,18 +155,18 @@ export default function HomePage({
           </div>
         </div>
 
-        <div className="hero-visual" aria-label="Royal Palace invitation preview">
+        <div className="hero-visual" role="img" aria-label="Two wedding invitation designs: a floral mandap at sunset and a rose-covered palace gate">
           <div className="hero-flower flower-one" aria-hidden="true">✦</div>
           <div className="hero-flower flower-two" aria-hidden="true">✦</div>
           <div className="preview-card preview-back">
-            <img src={invitationArtwork} alt="" />
+            <img src={rosePavilionArtwork} alt="" />
           </div>
           <div className="preview-card preview-front">
-            <img src={invitationArtwork} alt="" />
+            <img src={mandapArtwork} alt="" />
             <div className="preview-copy">
               <small>Together with their families</small>
               <strong>Ananya <i>&</i> Rishabh</strong>
-              <span>22 · 11 · 2025</span>
+              <span>20 · 11 · 2027</span>
             </div>
           </div>
           <div className="floating-note">
@@ -160,25 +188,52 @@ export default function HomePage({
           </p>
         </div>
 
-        <div className="category-switch" role="group" aria-label="Type of invitation">
-          {categories.map(({ id, label, text }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={category === id}
-              onClick={() => setCategory(id)}
-            >
-              <strong>{label}</strong>
-              <span>{text}</span>
-            </button>
-          ))}
+        <div className="category-bar" ref={categoryBarRef}>
+          <div
+            className="category-switch"
+            role="group"
+            aria-label="Type of invitation"
+            data-active={category}
+          >
+            {categories.map(({ id, label, icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={category === id}
+                onClick={() => chooseCategory(id)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  {icon}
+                </svg>
+                <span>
+                  {label}
+                  <span className="category-suffix"> invitations</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p key={category} aria-live="polite">
+            <strong>
+              {visibleTemplates.length} {category === "pdf" ? "PDF" : "website"}{" "}
+              {visibleTemplates.length === 1 ? "design" : "designs"}
+            </strong>
+            {categories.find(({ id }) => id === category)?.text}
+          </p>
         </div>
 
-        <div className="template-grid">
+        <div
+          className="template-grid"
+          key={category}
+          data-enter={hasSwitched ? (category === "website" ? "right" : "left") : undefined}
+        >
           {visibleTemplates.map(({ id, name }, index) => {
             const card = cards[id];
             return (
-              <article className="template-card available" key={id}>
+              <article
+                className="template-card available"
+                key={id}
+                style={{ "--order": index } as CSSProperties}
+              >
                 <button
                   type="button"
                   onClick={() => onOpenStudio(id)}
@@ -187,7 +242,7 @@ export default function HomePage({
                   <div className="template-image">
                     <img src={card.artwork} alt={card.alt} />
                     <span className={`template-badge ${card.isDark ? "dark-badge" : ""}`}>
-                      Available now
+                      {category === "pdf" ? "PDF card" : "Website"}
                     </span>
                     <span className="template-action">Customize this design →</span>
                   </div>
@@ -214,9 +269,9 @@ export default function HomePage({
           <button
             className="secondary-cta"
             type="button"
-            onClick={() => onOpenStudio(featured?.id)}
+            onClick={showDesigns}
           >
-            Experience the studio
+            Explore designs
           </button>
         </div>
         <div className="feature-list">
@@ -252,21 +307,14 @@ export default function HomePage({
         <div>
           <p className="home-kicker">Your story begins here</p>
           <h2>Make an invitation worth remembering.</h2>
-          <button className="light-cta" type="button" onClick={() => onOpenStudio(featured?.id)}>
-            {featured ? `Start with ${featured.name}` : "Start creating"} <span aria-hidden="true">→</span>
+          <button className="light-cta" type="button" onClick={showDesigns}>
+            Explore designs <span aria-hidden="true">→</span>
           </button>
         </div>
         <div className="closing-monogram" aria-hidden="true">A</div>
       </section>
 
-      <footer className="home-footer">
-        <div className="brand footer-brand">
-          <span className="brand-mark">A</span>
-          <span>Aarambh</span>
-        </div>
-        <p>Digital wedding invitations, made with intention.</p>
-        <p>© 2026 Aarambh Invitations</p>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

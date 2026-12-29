@@ -1,5 +1,15 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Great+Vibes&family=Manrope:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&family=DM+Sans:wght@400;500;600;700&family=Great+Vibes&family=Manrope:wght@400;500;600&display=swap");
 @import "tailwindcss";
+
+/* Colours of the Rose Pavilion website */
+@theme {
+  --color-paper: #fff3e7;
+  --color-wine: #48162b;
+  --color-gold: #efc88f;
+  --color-bronze: #794432;
+  --color-muted: #64464b;
+  --color-line: #d9bcb0;
+}
 
 :root {
   color: #391713;
@@ -1341,39 +1351,37 @@
   transform: rotate(-7deg);
 }
 
-.preview-back img {
-  filter: sepia(0.1) brightness(0.92);
-}
-
 .preview-front {
   top: 1%;
   left: 39%;
   width: 45%;
   aspect-ratio: 9 / 16;
   transform: rotate(4deg);
+  container-type: inline-size;
   animation: hero-card-float 5s ease-in-out infinite alternate;
 }
 
 .preview-copy {
   position: absolute;
-  top: 23%;
-  left: 18%;
+  top: 9%;
+  left: 14%;
   display: grid;
-  width: 64%;
+  width: 72%;
   text-align: center;
-  color: #632e27;
+  color: #48162b;
 }
 
 .preview-copy small {
   font-family: "Cormorant Garamond", serif;
-  font-size: clamp(0.45rem, 0.7vw, 0.7rem);
+  font-size: max(0.7rem, 5cqi);
+  font-weight: 600;
 }
 
 .preview-copy strong {
-  margin: 7% -20% 5%;
-  color: #9e622d;
+  margin: 5% -10% 4%;
+  color: #7a2d43;
   font-family: "Great Vibes", cursive;
-  font-size: clamp(1.3rem, 2.6vw, 2.6rem);
+  font-size: 12cqi;
   font-weight: 400;
   line-height: 1;
 }
@@ -1384,7 +1392,7 @@
 
 .preview-copy span {
   font-family: "Cormorant Garamond", serif;
-  font-size: clamp(0.5rem, 1vw, 0.9rem);
+  font-size: max(0.7rem, 5cqi);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -1806,13 +1814,32 @@
   gap: 25px;
   min-height: 110px;
   padding: 0 max(36px, calc((100vw - 1240px) / 2));
-  color: #88706a;
+  color: #77605a;
   background: #f8f1e8;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .footer-brand {
   pointer-events: none;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+}
+
+.footer-links a {
+  padding: 8px 0;
+  color: #684a43;
+  font-size: 0.8rem;
+}
+
+.footer-links a:hover {
+  color: #a35645;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .home-footer p:last-child {
@@ -2028,45 +2055,127 @@
 
 /* PDF and website categories */
 
+.category-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px 30px;
+  margin-top: 48px;
+}
+
+.category-bar > p {
+  max-width: 44ch;
+  color: #684a43;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  animation: category-in 350ms ease-out;
+}
+
 .category-switch {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 320px));
-  gap: 12px;
-  margin-top: 44px;
+  flex: 0 0 auto;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 999px;
+  padding: 5px;
+  background: #ead9cb;
+}
+
+/* The highlight that slides to the chosen side */
+.category-switch::before {
+  position: absolute;
+  inset: 5px 50% 5px 5px;
+  border-radius: 999px;
+  background: #6f3028;
+  box-shadow: 0 5px 14px rgba(84, 46, 35, 0.28);
+  content: "";
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.category-switch[data-active="website"]::before {
+  transform: translateX(100%);
 }
 
 .category-switch button {
-  display: grid;
-  align-content: start;
-  gap: 3px;
-  border: 1px solid rgba(82, 45, 37, 0.24);
-  border-radius: 14px;
-  padding: 16px 18px;
-  color: #684a43;
-  text-align: left;
-  transition: border-color 180ms ease, background 180ms ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  border-radius: 999px;
+  padding: 0 26px;
+  color: #5b3029;
+  font-size: 0.94rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 250ms ease;
 }
 
 .category-switch button:hover {
-  border-color: #8c473b;
+  color: #8c473b;
 }
 
 .category-switch button[aria-pressed="true"] {
-  border-color: #6f3028;
   color: #fff6ea;
-  background: #6f3028;
 }
 
-.category-switch strong {
-  font-size: 0.95rem;
+.category-switch svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.category-switch span {
-  font-size: 0.8rem;
+.category-bar {
+  scroll-margin-top: 36px;
 }
 
-.category-switch + .template-grid {
-  margin-top: 28px;
+.category-bar > p strong {
+  display: block;
+  color: #472720;
+}
+
+.category-bar + .template-grid {
+  margin-top: 32px;
+}
+
+/* Switching deals the new designs in one by one, from the side that was chosen. */
+.template-grid[data-enter] .template-card {
+  animation: deal-in 750ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--order) * 130ms);
+}
+
+.template-grid[data-enter="right"] {
+  --from: 1;
+}
+
+.template-grid[data-enter="left"] {
+  --from: -1;
+}
+
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--from) * 160px)) rotate(calc(var(--from) * 5deg)) scale(0.9);
+  }
+}
+
+@keyframes category-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 480px) {
+  .category-suffix {
+    display: none;
+  }
 }
 
 /* Website studio */
@@ -2101,9 +2210,68 @@
   color-scheme: dark;
 }
 
+.fields textarea {
+  width: 100%;
+  border: 1px solid rgba(219, 178, 124, 0.22);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #fff9f2;
+  background: rgba(14, 10, 8, 0.32);
+  resize: vertical;
+}
+
+.fields textarea:focus {
+  border-color: #bc8544;
+  outline: none;
+}
+
 .fields small {
   color: #bba99e;
   font-size: 0.76rem;
+}
+
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.photo-field > img,
+.photo-placeholder {
+  flex: 0 0 66px;
+  width: 66px;
+  height: 88px;
+  border: 1px solid rgba(223, 183, 129, 0.55);
+  border-radius: 33px 33px 6px 6px;
+  object-fit: cover;
+  background: rgba(223, 183, 129, 0.14);
+}
+
+.photo-field p {
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.photo-actions .edit-button {
+  padding: 8px 16px;
+  font-size: 0.82rem;
+}
+
+.photo-actions .image-button {
+  margin-top: 0;
+}
+
+.fields .photo-problem {
+  display: block;
+  margin-top: 8px;
+  color: #ffb9a3;
 }
 
 .editor-actions {
@@ -2196,8 +2364,18 @@
     display: none;
   }
 
-  .category-switch {
-    grid-template-columns: 1fr 1fr;
+  .category-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .category-bar > p {
+    max-width: none;
+    text-align: center;
+  }
+
+  .category-switch button {
+    padding: 0 12px;
   }
 }
 
@@ -2206,6 +2384,18 @@
 .guest-page {
   min-height: 100svh;
   background: #2b0a11;
+}
+
+.guest-page:has(.rp) {
+  background: radial-gradient(ellipse at top, #f3dbcb, #e3c2ad);
+}
+
+.guest-column:has(.rp) {
+  max-width: 520px;
+}
+
+html:has(.guest-page) {
+  scroll-behavior: smooth;
 }
 
 .guest-column {
@@ -2231,4 +2421,99 @@
   background: #3b0b15;
   font-size: 0.8rem;
   text-align: center;
+}
+
+/* About, contact, pricing and policy pages */
+
+.policy-nav {
+  grid-template-columns: 1fr auto;
+}
+
+.policy-page {
+  width: min(720px, 100% - 40px);
+  min-height: 62vh;
+  margin: 0 auto;
+  padding: 72px 0 96px;
+  color: #5b423c;
+  line-height: 1.7;
+}
+
+.policy-page h1 {
+  margin-bottom: 18px;
+  color: #472720;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(2.5rem, 7vw, 3.8rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.policy-page h2 {
+  margin: 38px 0 8px;
+  color: #472720;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.policy-page p + p,
+.policy-page ul + p,
+.policy-page dl + p,
+.policy-page section + p {
+  margin-top: 14px;
+}
+
+.policy-page ul:not(.price-list) {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.policy-page a {
+  color: #8c3b2e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.policy-date {
+  margin-bottom: 26px;
+  color: #77605a;
+  font-size: 0.86rem;
+}
+
+.price-list li,
+.contact-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  border-bottom: 1px solid rgba(82, 45, 37, 0.16);
+  padding: 13px 0;
+}
+
+.contact-list {
+  margin-top: 24px;
+}
+
+.contact-list dt {
+  font-weight: 600;
+}
+
+.sign-in-dialog .dialog-terms {
+  margin-top: 14px;
+  font-size: 0.78rem;
+}
+
+.dialog-terms a {
+  text-decoration: underline;
+}
+
+.price-list li {
+  align-items: center;
+}
+
+.price-list .template-price {
+  margin-top: 0;
 }

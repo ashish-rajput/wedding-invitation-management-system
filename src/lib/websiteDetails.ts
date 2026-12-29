@@ -1,10 +1,13 @@
 import type { InvitationPage, WebsiteDetails } from "../templates/types";
 
-/** Reads the wedding time as India time, so countdowns match for guests abroad. */
-export function weddingDate({ startsAt }: WebsiteDetails): Date | null {
-  const date = new Date(`${startsAt}:00+05:30`);
-  return startsAt && !Number.isNaN(date.getTime()) ? date : null;
+/** Reads a "YYYY-MM-DDTHH:mm" value as India time, so it matches for guests abroad. */
+export function indiaTime(value?: string): Date | null {
+  const date = new Date(`${value}:00+05:30`);
+  return value && !Number.isNaN(date.getTime()) ? date : null;
 }
+
+export const formatIndia = (date: Date, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-IN", { ...options, timeZone: "Asia/Kolkata" }).format(date);
 
 export const isMapUrl = (value: string) => {
   try {

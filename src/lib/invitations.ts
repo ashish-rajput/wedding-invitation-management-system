@@ -1,4 +1,5 @@
 import type { Invitation, InvitationPage, WebsiteDetails } from "../templates/types";
+import { deletePhotos } from "./photos";
 import { supabase } from "./supabase";
 
 export type SavedInvitation = {
@@ -62,8 +63,15 @@ export async function saveInvitation(
 }
 
 export async function deleteInvitation(id: string) {
+  const { data: copies } = await client()
+    .from("invitations")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle<SavedInvitation & { published?: PublishedInvitation | null }>();
   const { error } = await client().from("invitations").delete().eq("id", id);
   if (error) throw error;
+  // The invitation is already gone, so a leftover photo is not worth an error message.
+  await deletePhotos(copies?.details, copies?.published?.details).catch(console.error);
 }
 
 /** Puts the saved invitation online and returns the last part of its link. */

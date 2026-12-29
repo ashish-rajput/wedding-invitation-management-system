@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { initialInvitation } from "../data/invitation";
-import { initialWebsiteInvitation } from "../data/websiteInvitation";
 import { readDraft } from "../lib/drafts";
 import { getInvitation } from "../lib/invitations";
 import { templateRegistry, websiteRegistry } from "../templates/registry";
@@ -19,7 +18,11 @@ type StudioLoaderProps = {
 type Loaded = { invitation: Invitation; hasUnsavedEdits: boolean; publication: Publication };
 
 function newInvitation(templateId: string): Invitation {
-  if (websiteRegistry[templateId]) return { ...initialWebsiteInvitation, templateId };
+  const website = websiteRegistry[templateId];
+  if (website) {
+    const { title, pages, details } = website.content;
+    return { id: templateId, templateId, title, pages, details };
+  }
   return { ...initialInvitation, templateId: templateRegistry[templateId] ? templateId : "palace" };
 }
 

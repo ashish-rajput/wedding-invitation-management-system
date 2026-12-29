@@ -1,16 +1,23 @@
-import { useRef, useState, type MouseEvent } from "react";
-import { fieldsFor, initialWebsiteInvitation, isEvent, newEvent } from "../data/websiteInvitation";
+import { useRef, useState, type ChangeEvent, type MouseEvent } from "react";
 import { publishInvitation, unpublishInvitation } from "../lib/invitations";
 import { supabase } from "../lib/supabase";
 import { useTemplate } from "../lib/templateCatalog";
 import { useInvitationEditor } from "../lib/useInvitationEditor";
+import { createEvent, isEvent } from "../lib/websiteContent";
 import { isMapUrl } from "../lib/websiteDetails";
 import { websiteRegistry } from "../templates/registry";
 import type { Invitation, InvitationPage, WebsiteDetails } from "../templates/types";
+import PhotoField from "./PhotoField";
 import SharePanel from "./SharePanel";
 import TemplatePrice from "./TemplatePrice";
 
-const MAX_EVENTS = 10;
+const MAX_EVENTS = 15;
+const DETAIL_FIELDS = ["startsAt", "mapUrl", "bridePhoto", "groomPhoto"] as const;
+
+const isDetailField = (field: string): field is keyof WebsiteDetails =>
+  (DETAIL_FIELDS as readonly string[]).includes(field);
+
+const eventName = (page: InvitationPage) => page.subtitle || page.title || page.label;
 
 export type Publication = {
   /** Set while the invitation is online. */
@@ -55,23 +62,32 @@ export default function WebsiteStudio({
   const { pages } = invitation;
   const details = invitation.details ?? {};
   const page = pages.find(({ id }) => id === activeId) ?? pages[0];
+  const fields = isEvent(page)
+    ? template.content.eventFields
+    : (template.content.fields[page.id] ?? []);
   const isBusy = isPublishing || saveState === "saving";
   const isLive = publication.slug !== null;
   const hasChangesToPublish = isDirty || publication.isOutdated;
 
-  const showSection = (id: string) => {
-    setActiveId(id);
+  const scrollPreviewTo = (selector: string) => {
     const frame = frameRef.current;
-    const section = frame?.querySelector(`[data-page="${id}"]`);
+    const section = frame?.querySelector(selector);
     if (!frame || !section) return;
     const offset = section.getBoundingClientRect().top - frame.getBoundingClientRect().top;
     frame.scrollTo({ top: frame.scrollTop + offset, behavior: "smooth" });
   };
 
+  const showSection = (id: string) => {
+    setActiveId(id);
+    scrollPreviewTo(`[data-page="${id}"]`);
+  };
+
   const editFromPreview = (event: MouseEvent) => {
     const target = event.target as Element;
-    // Links are for guests; here they select the text to edit.
-    if (target.closest("a")) event.preventDefault();
+    // Links are for guests; here they only scroll the preview or select text to edit.
+    const link = target.closest("a")?.getAttribute("href");
+    if (link) event.preventDefault();
+    if (link?.startsWith("#")) scrollPreviewTo(link);
     const id = target.closest<HTMLElement>("[data-page]")?.dataset.page;
     if (!id) return;
     const field = target.closest<HTMLElement>("[data-field]")?.dataset.field;
@@ -84,8 +100,9 @@ export default function WebsiteStudio({
 
   const playOpening = () => {
     setMobileView("preview");
-    frameRef.current?.scrollTo({ top: 0 });
     setIsOpen(false);
+    // Wait a frame, so this also stops a smooth scroll that is still running.
+    requestAnimationFrame(() => frameRef.current?.scrollTo({ top: 0, behavior: "instant" }));
   };
 
   const updatePage = (field: keyof InvitationPage, value: string) =>
@@ -96,14 +113,16 @@ export default function WebsiteStudio({
       ...(page.id === "welcome" &&
         field === "script" &&
         current.title === page.script && { title: value.slice(0, 200) }),
-      pages: current.pages.map((item) => (item.id === page.id ? { ...item, [field]: value } : item)),
+      pages: current.pages.map((item) =>
+        item.id === page.id ? { ...item, [field]: value } : item,
+      ),
     }));
 
   const updateDetails = (change: WebsiteDetails) =>
     editInvitation((current) => ({ ...current, details: { ...current.details, ...change } }));
 
   const addEvent = () => {
-    const event = newEvent(Date.now().toString(36));
+    const event = createEvent(Date.now().toString(36), template.content.newEvent(pages));
     editInvitation((current) => {
       const index = current.pages.findIndex(({ id }) => id === "venue");
       return {
@@ -115,7 +134,7 @@ export default function WebsiteStudio({
   };
 
   const removeEvent = () => {
-    if (!window.confirm(`Remove "${page.title || "this event"}"?`)) return;
+    if (!window.confirm(`Remove "${eventName(page)}"?`)) return;
     editInvitation((current) => ({
       ...current,
       pages: current.pages.filter(({ id }) => id !== page.id),
@@ -125,10 +144,12 @@ export default function WebsiteStudio({
 
   const reset = () => {
     if (!window.confirm("Replace everything with the sample text?")) return;
+    const { title, pages: samplePages, details: sampleDetails } = template.content;
     editInvitation((current) => ({
-      ...initialWebsiteInvitation,
-      id: current.id,
-      templateId: current.templateId,
+      ...current,
+      title,
+      pages: samplePages,
+      details: sampleDetails,
     }));
     setActiveId("welcome");
   };
@@ -153,7 +174,12 @@ export default function WebsiteStudio({
   };
 
   const unpublish = async () => {
-    if (!savedId || !window.confirm("Guests won't be able to open the link until you publish again. Take it offline?")) {
+    if (
+      !savedId ||
+      !window.confirm(
+        "Guests won't be able to open the link until you publish again. Take it offline?",
+      )
+    ) {
       return;
     }
     setError("");
@@ -250,6 +276,7 @@ export default function WebsiteStudio({
                 details={details}
                 isOpen={isOpen}
                 onOpen={() => setIsOpen(true)}
+                isPreview
               />
             </div>
             <p className="card-hint">Scroll to see everything · Tap any text to edit it</p>
@@ -285,52 +312,58 @@ export default function WebsiteStudio({
                   aria-pressed={item.id === page.id}
                   onClick={() => showSection(item.id)}
                 >
-                  {isEvent(item) ? item.title || item.label : item.label}
+                  {isEvent(item) ? eventName(item) : item.label}
                 </button>
               ))}
             </div>
 
             <div className="fields">
-              {fieldsFor(page).map(([field, label]) => (
-                <label key={`${page.id}-${field}`}>
-                  <span>{label}</span>
-                  <input
-                    id={`field-${field}`}
-                    type="text"
-                    maxLength={300}
-                    value={page[field]}
-                    onChange={(event) => updatePage(field, event.target.value)}
-                  />
-                </label>
-              ))}
-              {page.id === "welcome" && (
-                <label>
-                  <span>Wedding date and time (India)</span>
-                  <input
-                    id="field-startsAt"
-                    type="datetime-local"
-                    value={details.startsAt ?? ""}
-                    onChange={(event) => updateDetails({ startsAt: event.target.value })}
-                  />
-                </label>
-              )}
-              {page.id === "venue" && (
-                <label>
-                  <span>Google Maps link (optional)</span>
-                  <input
-                    type="url"
-                    maxLength={2000}
-                    placeholder="https://maps.app.goo.gl/…"
-                    value={details.mapUrl ?? ""}
-                    onChange={(event) => updateDetails({ mapUrl: event.target.value.trim() })}
-                  />
-                  <small>
-                    {details.mapUrl && !isMapUrl(details.mapUrl)
-                      ? "This isn't a full https:// link, so the button searches for your venue instead."
-                      : "Leave empty to search for the venue by name and address."}
-                  </small>
-                </label>
-              )}
+              {fields.map(({ field, label, type = "text" }) => {
+                if (type === "photo") {
+                  if (!supabase || !isDetailField(field)) return null;
+                  return (
+                    <PhotoField
+                      key={field}
+                      id={`field-${field}`}
+                      label={label}
+                      path={details[field]}
+                      isSignedIn={isSignedIn}
+                      onSignIn={onSignIn}
+                      onChange={(path) => updateDetails({ [field]: path })}
+                    />
+                  );
+                }
+                const props = {
+                  id: `field-${field}`,
+                  value: (isDetailField(field) ? details[field] : page[field]) ?? "",
+                  onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                    isDetailField(field)
+                      ? updateDetails({ [field]: event.target.value })
+                      : updatePage(field, event.target.value),
+                };
+                return (
+                  <label key={`${page.id}-${field}`}>
+                    <span>{label}</span>
+                    {type === "textarea" ? (
+                      <textarea rows={3} maxLength={500} {...props} />
+                    ) : (
+                      <input
+                        type={type}
+                        maxLength={type === "url" ? 2000 : 300}
+                        placeholder={type === "url" ? "https://maps.app.goo.gl/…" : undefined}
+                        {...props}
+                      />
+                    )}
+                    {field === "mapUrl" && (
+                      <small>
+                        {details.mapUrl && !isMapUrl(details.mapUrl)
+                          ? "This isn't a full https:// link, so the button searches for your venue instead."
+                          : "Leave empty to search for the venue by name and address."}
+                      </small>
+                    )}
+                  </label>
+                );
+              })}
             </div>
 
             <div className="editor-actions">
