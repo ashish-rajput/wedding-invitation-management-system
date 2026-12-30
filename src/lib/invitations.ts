@@ -11,12 +11,19 @@ export type SavedInvitation = {
   details?: WebsiteDetails;
   slug?: string | null;
   published_at?: string | null;
+  orders?: { status: "created" | "paid" | "failed" | "refunded" }[];
 };
+
+/** The invitation has to be paid for before it can be published. */
+export class PaymentRequiredError extends Error {}
 
 /** What guests see at a published link. */
 export type PublishedInvitation = Omit<Invitation, "id">;
 
-export type InvitationSummary = Pick<SavedInvitation, "id" | "template_id" | "title" | "updated_at">;
+export type InvitationSummary = Pick<
+  SavedInvitation,
+  "id" | "template_id" | "title" | "updated_at"
+>;
 
 function client() {
   if (!supabase) throw new Error("Supabase is not configured");
@@ -36,7 +43,7 @@ export async function listInvitations(): Promise<InvitationSummary[]> {
 export async function getInvitation(id: string): Promise<SavedInvitation | null> {
   const { data, error } = await client()
     .from("invitations")
-    .select("*")
+    .select("*, orders(status)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -79,8 +86,15 @@ export async function publishInvitation(id: string): Promise<string> {
   const { data, error } = await client()
     .rpc("publish_invitation", { invitation_id: id })
     .single<{ slug: string }>();
+  if (error?.message === "Payment required") throw new PaymentRequiredError();
   if (error) throw error;
   return data.slug;
+}
+
+/** Mirrors invitation_amount_due in the database, which has the final say. */
+export function isPaidFor({ slug, orders = [] }: SavedInvitation): boolean {
+  const has = (status: string) => orders.some((order) => order.status === status);
+  return has("paid") || (Boolean(slug) && !has("refunded"));
 }
 
 export async function unpublishInvitation(id: string) {

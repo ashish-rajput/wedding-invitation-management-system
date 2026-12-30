@@ -1,6 +1,6 @@
 import { useTemplate } from "../lib/templateCatalog";
 
-const rupees = (paise: number) =>
+export const rupees = (paise: number) =>
   `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
 
 export default function TemplatePrice({ templateId }: { templateId: string }) {

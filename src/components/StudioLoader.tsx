@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { initialInvitation } from "../data/invitation";
 import { readDraft } from "../lib/drafts";
-import { getInvitation } from "../lib/invitations";
+import { getInvitation, isPaidFor } from "../lib/invitations";
 import { templateRegistry, websiteRegistry } from "../templates/registry";
 import type { Invitation } from "../templates/types";
 import InvitationStudio from "./InvitationStudio";
@@ -43,7 +43,7 @@ export default function StudioLoader({
         ...(draft && { title: draft.title, pages: draft.pages, details: draft.details }),
       },
       hasUnsavedEdits: draft !== null,
-      publication: { slug: null, isOutdated: false },
+      publication: { slug: null, isOutdated: false, isPaidFor: false },
     };
   });
   const [error, setError] = useState("");
@@ -73,6 +73,7 @@ export default function StudioLoader({
           publication: {
             slug: saved.published_at ? (saved.slug ?? null) : null,
             isOutdated: Date.parse(saved.updated_at) > Date.parse(saved.published_at ?? ""),
+            isPaidFor: isPaidFor(saved),
           },
         });
       },

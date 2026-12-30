@@ -1,0 +1,3 @@
+# Razorpay's webhook has no Supabase login, so the function checks its callers itself.
+[functions.razorpay]
+verify_jwt = false

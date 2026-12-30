@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type MouseEvent } from "react";
-import { publishInvitation, unpublishInvitation } from "../lib/invitations";
+import { PaymentRequiredError, publishInvitation, unpublishInvitation } from "../lib/invitations";
+import { payForInvitation, PaymentUnconfirmedError } from "../lib/payments";
 import { supabase } from "../lib/supabase";
 import { useTemplate } from "../lib/templateCatalog";
 import { useInvitationEditor } from "../lib/useInvitationEditor";
@@ -9,7 +10,7 @@ import { websiteRegistry } from "../templates/registry";
 import type { Invitation, InvitationPage, WebsiteDetails } from "../templates/types";
 import PhotoField from "./PhotoField";
 import SharePanel from "./SharePanel";
-import TemplatePrice from "./TemplatePrice";
+import TemplatePrice, { rupees } from "./TemplatePrice";
 
 const MAX_EVENTS = 15;
 const DETAIL_FIELDS = ["startsAt", "mapUrl", "bridePhoto", "groomPhoto"] as const;
@@ -24,6 +25,8 @@ export type Publication = {
   slug: string | null;
   /** True when the saved invitation is newer than what guests see. */
   isOutdated: boolean;
+  /** True when it can be published without paying (again). */
+  isPaidFor: boolean;
 };
 
 export default function WebsiteStudio({
@@ -51,13 +54,16 @@ export default function WebsiteStudio({
   const [publication, setPublication] = useState(initialPublication);
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [activeId, setActiveId] = useState("welcome");
   const [isOpen, setIsOpen] = useState(true);
   const [mobileView, setMobileView] = useState<"preview" | "edit">("preview");
   const frameRef = useRef<HTMLDivElement>(null);
 
   const template = websiteRegistry[invitation.templateId];
-  const templateName = useTemplate(template.id)?.name ?? template.name;
+  const catalogEntry = useTemplate(template.id);
+  const templateName = catalogEntry?.name ?? template.name;
+  const priceDue = publication.isPaidFor ? 0 : (catalogEntry?.price?.salePaise ?? 0);
   const Website = template.component;
   const { pages } = invitation;
   const details = invitation.details ?? {};
@@ -160,15 +166,39 @@ export default function WebsiteStudio({
     return id;
   };
 
+  /** Returns null when the customer closes the payment window. */
+  const publishOrPay = async (id: string): Promise<string | null> => {
+    try {
+      return await publishInvitation(id);
+    } catch (failure) {
+      if (!(failure instanceof PaymentRequiredError)) throw failure;
+    }
+    if (!(await payForInvitation(id, invitation.title))) return null;
+    setPublication((current) => ({ ...current, isPaidFor: true }));
+    return publishInvitation(id);
+  };
+
   const publish = async () => {
     setError("");
+    setNotice("");
     setIsPublishing(true);
     try {
       const id = isDirty || !savedId ? await saveChanges() : savedId;
-      if (id) setPublication({ slug: await publishInvitation(id), isOutdated: false });
+      if (id) {
+        const slug = await publishOrPay(id);
+        if (slug) setPublication({ slug, isOutdated: false, isPaidFor: true });
+        else
+          setNotice(
+            "Payment not completed. Your invitation is saved, so you can publish it later.",
+          );
+      }
     } catch (failure) {
       console.error(failure);
-      setError("We couldn't publish your invitation. Your edits are saved, so please try again.");
+      setError(
+        failure instanceof PaymentUnconfirmedError
+          ? "We're still confirming your payment. Please don't pay again. Wait a minute, then press Publish."
+          : "We couldn't publish your invitation. Your edits are saved, so please try again.",
+      );
     }
     setIsPublishing(false);
   };
@@ -185,7 +215,7 @@ export default function WebsiteStudio({
     setError("");
     try {
       await unpublishInvitation(savedId);
-      setPublication({ slug: null, isOutdated: false });
+      setPublication((current) => ({ ...current, slug: null, isOutdated: false }));
     } catch (failure) {
       console.error(failure);
       setError("We couldn't take your invitation offline. Please try again.");
@@ -236,7 +266,9 @@ export default function WebsiteStudio({
                 {isPublishing
                   ? "Publishing…"
                   : !isLive
-                    ? "Publish"
+                    ? priceDue > 0
+                      ? `Publish for ${rupees(priceDue)}`
+                      : "Publish"
                     : hasChangesToPublish
                       ? "Publish changes"
                       : "Published"}
@@ -249,6 +281,11 @@ export default function WebsiteStudio({
           <p className="download-error" role="alert">
             {error ||
               "We couldn't save your invitation. Your edits are still on this device, so please try again."}
+          </p>
+        )}
+        {notice && (
+          <p className="publish-notice" role="status">
+            {notice}
           </p>
         )}
         {publication.slug && (

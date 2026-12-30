@@ -9,3 +9,8 @@ export const business = {
   address: "",
   supportHours: "",
 };
+
+export const socialLinks = {
+  instagram: "https://www.instagram.com/aarambh.invitations/",
+  linkedin: "https://www.linkedin.com/company/aarambh-digital-invites",
+};
